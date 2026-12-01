@@ -44,7 +44,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   // Solo se elimina una cuenta sin historial; las demás se desactivan.
   const c = await prisma.usuario.findUnique({
     where: { id: params.id },
-    select: { _count: { select: { pagos: true, pagosCurso: true, inscripciones: true, solicitudes: true, mensajes: true, especialidadesPerito: true, formacionPerito: true } }, expediente: { select: { id: true } } },
+    select: { _count: { select: { pagos: true, pagosCurso: true, inscripciones: true, solicitudes: true, mensajes: true, especialidadesPerito: true, formacionPerito: true, movimientosPerito: true, evaluacionesPerito: true } }, expediente: { select: { id: true } } },
   })
   const historial = c ? Object.values(c._count).reduce((a, b) => a + b, 0) + (c.expediente ? 1 : 0) : 0
   if (historial > 0) {

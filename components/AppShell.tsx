@@ -10,6 +10,7 @@ import {
  ChevronRight, ChevronDown, BarChart3, Bell,
  PanelLeftClose, PanelLeftOpen, FolderOpen, FileText, Building2, BookMarked, MessageCircle,
  Scale, FileUser, TrendingUp, PieChart, Receipt, Wallet, Award, ShieldCheck,
+  BookOpen,
 } from "lucide-react"
 import CimeLogo3D from "@/components/CimeLogo3D"
 
@@ -122,6 +123,7 @@ const TITLES: Record<string, string> = {
   "/tesorero/pagos":                 "Gestión de Pagos",
   "/tesorero/cobranza":              "Cobranza",
   "/tesorero/cobranza-peritos":      "Cobranza de Peritos",
+  "/tesorero/libro-peritos":         "Libro de Expedientes de Peritos",
   "/tesorero/reportes":              "Reportes Financieros",
   "/tesorero/facturas":              "Facturas",
   "/tesorero/mensajes":              "Mensajes",
@@ -160,7 +162,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
   const isTesorero   = user.role === "CONTADOR_TESORERO"
   const currentTitle = pageTitle
     ?? TITLES[pathname]
-    ?? Object.entries(TITLES).find(([k]) => pathname.startsWith(k + "/"))?.[1]
+    ?? Object.entries(TITLES).filter(([k]) => pathname.startsWith(k + "/")).sort((a, b) => b[0].length - a[0].length)[0]?.[1]
     ?? "Portal CIME"
 
   useEffect(() => {
@@ -234,6 +236,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         { href: "/admin/peritos",              icon: <Scale      size={18} strokeWidth={1.75} />, label: "Padrón de Peritos" },
         { href: "/admin/expedientes-peritos",  icon: <Award      size={18} strokeWidth={1.75} />, label: "Expedientes" },
         { href: "/tesorero/cobranza-peritos",  icon: <Wallet     size={18} strokeWidth={1.75} />, label: "Cobranza Peritos" },
+        { href: "/tesorero/libro-peritos",     icon: <BookOpen   size={18} strokeWidth={1.75} />, label: "Libro de Peritos" },
       ],
     },
     {
@@ -316,6 +319,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         { href: "/tesorero/pagos",              icon: <CreditCard      size={18} strokeWidth={1.75} />, label: "Gestión de Pagos" },
         { href: "/tesorero/cobranza",           icon: <TrendingUp      size={18} strokeWidth={1.75} />, label: "Cobranza" },
         { href: "/tesorero/cobranza-peritos",   icon: <Wallet          size={18} strokeWidth={1.75} />, label: "Cobranza Peritos" },
+        { href: "/tesorero/libro-peritos",      icon: <BookOpen        size={18} strokeWidth={1.75} />, label: "Libro de Peritos" },
         { href: "/tesorero/reportes",           icon: <PieChart        size={18} strokeWidth={1.75} />, label: "Reportes" },
       ],
     },
@@ -365,7 +369,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
             )}
             {g.items.map(item => {
               const active = pathname === item.href
-                || (item.href !== "/" && item.href !== "/admin" && item.href !== "/dashboard"
+                || (item.href !== "/" && item.href !== "/admin" && item.href !== "/dashboard" && item.href !== "/tesorero" && item.href !== "/perito"
                     && pathname.startsWith(item.href + "/"))
               return (
                 <Link
@@ -723,7 +727,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
           const isMenuBtn = item.href === null
           const active = !isMenuBtn && (
             pathname === item.href
-            || (item.href !== "/" && item.href !== "/admin" && item.href !== "/dashboard"
+            || (item.href !== "/" && item.href !== "/admin" && item.href !== "/dashboard" && item.href !== "/tesorero" && item.href !== "/perito"
                 && pathname.startsWith(item.href + "/"))
           )
           const hasBadge = (item as any).badge && (user.mensajesNoLeidos ?? 0) > 0

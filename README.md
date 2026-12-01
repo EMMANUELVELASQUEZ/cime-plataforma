@@ -39,9 +39,9 @@
 <table>
   <tr>
     <td align="center" width="25%"><h3>4</h3><sub>roles con portal propio</sub></td>
-    <td align="center" width="25%"><h3>53</h3><sub>pantallas</sub></td>
-    <td align="center" width="25%"><h3>52</h3><sub>endpoints de API</sub></td>
-    <td align="center" width="25%"><h3>20</h3><sub>tablas en PostgreSQL</sub></td>
+    <td align="center" width="25%"><h3>54</h3><sub>pantallas</sub></td>
+    <td align="center" width="25%"><h3>55</h3><sub>endpoints de API</sub></td>
+    <td align="center" width="25%"><h3>24</h3><sub>tablas en PostgreSQL</sub></td>
   </tr>
 </table>
 
@@ -76,7 +76,8 @@
       <ul>
         <li>KPIs: ingresos del mes, recaudado y pendientes</li>
         <li>Gestión de pagos con filtros y <b>exportación CSV</b></li>
-        <li>Cobranza de colegiados y de peritos</li>
+        <li>Cobranza de colegiados</li>
+        <li><b>Expedientes de peritos</b>: concentrado, expediente individual, <b>importar y descargar Excel</b></li>
         <li>Reportes financieros y facturas</li>
         <li>Diseño para impresión</li>
       </ul>
@@ -172,9 +173,9 @@ flowchart LR
 |---|---|---|
 | **Frontend** | Next.js 14 · React 18 · Tailwind + CSS propio | Server Components, tema claro/oscuro, iconos `lucide-react` |
 | **Autenticación** | Auth.js v5 (credenciales, JWT) | Roles `ADMIN`, `COLEGIADO`, `PERITO`, `CONTADOR_TESORERO`; las cuentas suspendidas no pueden entrar |
-| **Datos** | Prisma 5 + PostgreSQL | 20 modelos y 7 enums |
+| **Datos** | Prisma 5 + PostgreSQL | 24 modelos y 7 enums |
 | **Archivos** | `@vercel/blob` | Documentos y comprobantes |
-| **Documentos** | `pdf-lib` · `xlsx` | Constancias PDF, exportaciones |
+| **Documentos** | `pdf-lib` · `xlsx` · `exceljs` | Constancias PDF, lectura y generación de Excel con formato |
 | **Infraestructura** | Railway | Despliegue automático desde `main` |
 
 ### Estructura
@@ -187,7 +188,7 @@ cime-plataforma/
 │   ├── perito/           → portal del perito
 │   ├── tesorero/         → panel financiero
 │   ├── admin/            → administración del Colegio (incluye /admin/cuentas)
-│   ├── api/              → 52 endpoints protegidos por rol
+│   ├── api/              → 55 endpoints protegidos por rol
 │   └── globals.css       → sistema visual (tokens navy · dorado, claro/oscuro)
 ├── components/           → AppShell, carruseles, UI de tesorería
 ├── lib/                  → auth, prisma, sincronización del admin principal
@@ -210,6 +211,9 @@ erDiagram
     Usuario ||--o{ EspecialidadPerito : acredita
     Usuario ||--o{ FormacionPerito : cursa
     Usuario ||--o{ PagoCursoPerito : abona
+    Usuario ||--o{ MovimientoPerito : registra
+    Usuario ||--o{ EvaluacionPerito : evalua
+    Usuario ||--o{ ValidacionPerito : valida
     Curso ||--o{ ModuloCurso : contiene
     ModuloCurso ||--o{ Leccion : contiene
     Leccion ||--o{ RecursoLeccion : incluye
@@ -222,7 +226,7 @@ erDiagram
 ```
 
 <details>
-<summary><b>Las 20 tablas, agrupadas por dominio</b></summary>
+<summary><b>Las 24 tablas, agrupadas por dominio</b></summary>
 <br>
 
 | Dominio | Tablas |
@@ -230,7 +234,7 @@ erDiagram
 | **Personas** | `Usuario`, `Mensaje`, `DirectorioMiembro` |
 | **Formación** | `Curso`, `ModuloCurso`, `Leccion`, `RecursoLeccion`, `LeccionCompletada`, `InscripcionCurso` |
 | **Finanzas** | `Pago`, `PlanPago`, `SolicitudPlan`, `PagoCursoPerito` |
-| **Peritos** | `EspecialidadPerito`, `FormacionPerito` |
+| **Peritos** | `EspecialidadPerito`, `FormacionPerito`, `MovimientoPerito`, `EvaluacionPerito`, `ValidacionPerito`, `CoordinadorPericia` |
 | **Expedientes** | `Expediente`, `EntradaExpediente`, `DocumentoAdmin` |
 | **Comunicación** | `Evento`, `Aviso` |
 
@@ -300,7 +304,7 @@ Railway despliega automáticamente cada `push` a **`main`**: servicio `cime-app`
 
 ## ◆ Documentación
 
-La documentación técnica completa vive en una bóveda de **Obsidian** (50 notas). Incluye arquitectura, cada tabla, los 52 endpoints, roles, operación, respaldos, incidentes y la integración con el sistema de sellos.
+La documentación técnica completa vive en una bóveda de **Obsidian** (50 notas). Incluye arquitectura, cada tabla, los endpoints, roles, operación, respaldos, incidentes y la integración con el sistema de sellos.
 
 ---
 
