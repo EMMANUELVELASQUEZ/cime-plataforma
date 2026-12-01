@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import CimeLogo3D from "@/components/CimeLogo3D"
@@ -27,6 +27,33 @@ const GOLFO = { x: 76.97, y: 30.87 }
 
 export default function LoginClient() {
   const router    = useRouter()
+  const artRef    = useRef<HTMLDivElement>(null)
+
+  // Inclinación 3D del mapa siguiendo el cursor (suavizada; sin efecto en táctil ni con reduced-motion)
+  useEffect(() => {
+    const el = artRef.current
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover) and (pointer: fine)").matches) return
+    const tgt = { x: 0, y: 0 }, cur = { x: 0, y: 0 }
+    let raf = 0
+    const tick = () => {
+      cur.x += (tgt.x - cur.x) * 0.07
+      cur.y += (tgt.y - cur.y) * 0.07
+      el.style.setProperty("--px", cur.x.toFixed(4))
+      el.style.setProperty("--py", cur.y.toFixed(4))
+      raf = Math.abs(tgt.x - cur.x) + Math.abs(tgt.y - cur.y) > 0.0005 ? requestAnimationFrame(tick) : 0
+    }
+    const go = () => { if (!raf) raf = requestAnimationFrame(tick) }
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect()
+      tgt.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1))
+      tgt.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1))
+      el.classList.add("lm-on"); go()
+    }
+    const leave = () => { tgt.x = 0; tgt.y = 0; el.classList.remove("lm-on"); go() }
+    el.addEventListener("pointermove", move)
+    el.addEventListener("pointerleave", leave)
+    return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); cancelAnimationFrame(raf) }
+  }, [])
 
   const [identifier, setIdentifier] = useState("")
   const [password,   setPassword]   = useState("")
@@ -48,8 +75,9 @@ export default function LoginClient() {
   return (
     <div className="login">
       {/* Panel izquierdo — mapa 3D de Veracruz */}
-      <div className="login-art">
+      <div className="login-art" ref={artRef}>
         <div className="lm" aria-hidden="true">
+          <div className="lm-tilt">
           <div className="lm-stage">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="lm-img" src="/brand/veracruz-3d.webp" alt="" width={1920} height={1440} fetchPriority="high" decoding="async" />
@@ -66,6 +94,8 @@ export default function LoginClient() {
               <span className="lm-medallon-tag"><b>Veracruz · CIME</b><small>Sede del Colegio</small></span>
             </span>
           </div>
+          </div>
+          <div className="lm-spot" />
         </div>
 
         {/* Marca — emblema 3D con fondo transparente */}
