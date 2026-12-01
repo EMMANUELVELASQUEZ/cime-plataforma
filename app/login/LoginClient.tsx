@@ -21,6 +21,19 @@ const CIUDADES: [string, number, number, Lado][] = [
   ["Coatzacoalcos",        79.32, 75.63, "izq"],
   ["Minatitlán",           77.56, 81.96, "izq"],
 ]
+// Caminos (Ruta_1…4) y contorno superior del estado, proyectados desde Blender (px del render 1920×1440)
+const RUTAS: [string, number][] = [
+  ["M738 476 L715 546 L746 570 L805 647 L842 724", 295],
+  ["M842 724 L1002 825 L1022 845 L1104 931 L1280 1032 L1522 1092 L1488 1183", 886],
+  ["M1002 825 L792 877 L748 900", 266],
+  ["M842 724 L792 877", 161],
+]
+const CONTORNO = "M498 244 L507 244 L531 243 L562 256 L564 264 L544 279 L527 292 L519 301 L505 306 L508 319 L519 335 L482 346 L478 354 L483 370 L487 378 L495 392 L495 406 L502 427 L517 434 L540 436 L554 440 L561 452 L544 465 L536 476 L515 486 L493 485 L481 498 L459 511 L466 520 L457 532 L437 547 L439 572 L457 578 L468 574 L498 563 L518 547 L541 540 L558 530 L573 539 L580 547 L595 538 L603 524 L604 512 L626 492 L648 501 L653 532 L656 540 L672 549 L664 560 L642 559 L637 581 L629 592 L630 610 L667 631 L686 622 L695 613 L720 611 L742 615 L763 628 L755 642 L738 657 L728 673 L720 687 L697 728 L700 757 L701 774 L726 779 L745 794 L765 798 L790 806 L775 823 L738 826 L721 839 L709 862 L714 874 L695 893 L683 933 L704 944 L729 950 L733 965 L758 984 L792 968 L814 985 L831 989 L861 1018 L865 1003 L860 977 L869 961 L905 966 L927 972 L941 995 L954 1008 L970 1033 L976 1048 L983 1064 L1011 1086 L1043 1093 L1095 1093 L1104 1116 L1117 1144 L1108 1160 L1100 1175 L1095 1210 L1130 1228 L1173 1240 L1190 1242 L1213 1242 L1221 1239 L1264 1219 L1287 1252 L1323 1299 L1398 1336 L1407 1359 L1738 1371 L1776 1344 L1796 1325 L1784 1297 L1787 1260 L1738 1224 L1682 1200 L1668 1183 L1655 1184 L1629 1167 L1635 1146 L1630 1138 L1616 1108 L1528 1106 L1502 1091 L1459 1081 L1443 1053 L1429 1040 L1397 1014 L1382 994 L1340 984 L1327 981 L1301 961 L1257 944 L1235 945 L1183 942 L1142 937 L1099 919 L1071 902 L1059 865 L1044 864 L1026 852 L1021 830 L1018 826 L983 806 L971 787 L974 772 L958 740 L952 723 L949 709 L940 688 L909 652 L815 561 L772 523 L756 481 L736 407 L762 372 L734 346 L698 310 L679 271 L666 263 L648 250 L642 245 L632 244 L619 236 L606 227 L588 229 L581 230 L560 235 L550 234 L525 239 L509 238 L498 244 Z"
+const CONTORNO_LEN = 5005
+
+/** Duración del recorrido de una chispa según la longitud del camino (≈250 px/s). */
+const dur = (len: number) => Math.max(1.4, len / 250)
+
 const SEDE = { x: 52.17, y: 56.92 }
 const MEDALLON = { x: 68.14, y: 40.28, d: 10.26 }
 const GOLFO = { x: 76.97, y: 30.87 }
@@ -89,6 +102,24 @@ export default function LoginClient() {
             <div className="lm-geo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="lm-map" src="/brand/veracruz-3d-mapa.webp" alt="" width={1920} height={1440} fetchPriority="high" decoding="async" />
+              {/* Electricidad recorriendo los caminos (ida en cian, regreso en dorado) y el contorno */}
+              <svg className="lm-flow" viewBox="0 0 1920 1440" preserveAspectRatio="none">
+                <path className="lm-edge" d={CONTORNO} pathLength={100} style={{ "--t": `${CONTORNO_LEN / 260}s` } as React.CSSProperties} />
+                <path className="lm-edge" d={CONTORNO} pathLength={100} style={{ "--t": `${CONTORNO_LEN / 260}s`, "--dl": `${-CONTORNO_LEN / 520}s` } as React.CSSProperties} />
+                {RUTAS.map(([d, len], i) => {
+                  const t = dur(len)
+                  const v = (dl: number) => ({ "--t": `${t}s`, "--dl": `${dl}s` }) as React.CSSProperties
+                  return (
+                    <g key={i}>
+                      <path className="lm-wire" d={d} style={{ animationDelay: `${-i * 0.8}s` }} />
+                      <path className="lm-spark ida cola"   d={d} pathLength={100} style={v(-i * 0.37)} />
+                      <path className="lm-spark ida punta"  d={d} pathLength={100} style={v(-i * 0.37)} />
+                      <path className="lm-spark vuelta cola"  d={d} pathLength={100} style={v(-t / 2 - i * 0.21)} />
+                      <path className="lm-spark vuelta punta" d={d} pathLength={100} style={v(-t / 2 - i * 0.21)} />
+                    </g>
+                  )
+                })}
+              </svg>
               {CIUDADES.map(([nombre, x, y, lado], i) => (
                 <span key={nombre} className={`lm-pin ${lado}`} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(i * 0.37) % 2.4}s` }}>
                   <i /><b>{nombre}</b>
