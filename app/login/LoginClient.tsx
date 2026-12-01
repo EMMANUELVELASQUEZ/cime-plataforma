@@ -4,7 +4,7 @@ import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import CimeLogo3D from "@/components/CimeLogo3D"
 
-// Mapa 3D de Veracruz renderizado en Blender (public/brand/veracruz-3d.webp, 4:3).
+// Mapa 3D de Veracruz renderizado en Blender en dos capas: fondo fijo (veracruz-3d-fondo.webp) y estado con transparencia (veracruz-3d-mapa.webp), 4:3.
 // Coordenadas en % del render, proyectadas desde la cámara de la escena.
 type Lado = "der" | "izq"
 const CIUDADES: [string, number, number, Lado][] = [
@@ -29,27 +29,29 @@ export default function LoginClient() {
   const router    = useRouter()
   const artRef    = useRef<HTMLDivElement>(null)
 
-  // Inclinación 3D del mapa siguiendo el cursor (suavizada; sin efecto en táctil ni con reduced-motion)
+  // Inclinación 3D de la forma del estado siguiendo el cursor (el fondo queda fijo) (suavizada; sin efecto en táctil ni con reduced-motion)
   useEffect(() => {
     const el = artRef.current
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover) and (pointer: fine)").matches) return
-    const tgt = { x: 0, y: 0 }, cur = { x: 0, y: 0 }
+    const tgt = { x: 0, y: 0, l: 0 }, cur = { x: 0, y: 0, l: 0 }
     let raf = 0
     const tick = () => {
       cur.x += (tgt.x - cur.x) * 0.07
       cur.y += (tgt.y - cur.y) * 0.07
+      cur.l += (tgt.l - cur.l) * 0.06
+      el.style.setProperty("--lift", cur.l.toFixed(4))
       el.style.setProperty("--px", cur.x.toFixed(4))
       el.style.setProperty("--py", cur.y.toFixed(4))
-      raf = Math.abs(tgt.x - cur.x) + Math.abs(tgt.y - cur.y) > 0.0005 ? requestAnimationFrame(tick) : 0
+      raf = Math.abs(tgt.x - cur.x) + Math.abs(tgt.y - cur.y) + Math.abs(tgt.l - cur.l) > 0.0005 ? requestAnimationFrame(tick) : 0
     }
     const go = () => { if (!raf) raf = requestAnimationFrame(tick) }
     const move = (e: PointerEvent) => {
       const r = el.getBoundingClientRect()
       tgt.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1))
       tgt.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1))
-      el.classList.add("lm-on"); go()
+      tgt.l = 1; go()
     }
-    const leave = () => { tgt.x = 0; tgt.y = 0; el.classList.remove("lm-on"); go() }
+    const leave = () => { tgt.x = 0; tgt.y = 0; tgt.l = 0; go() }
     el.addEventListener("pointermove", move)
     el.addEventListener("pointerleave", leave)
     return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); cancelAnimationFrame(raf) }
@@ -77,25 +79,29 @@ export default function LoginClient() {
       {/* Panel izquierdo — mapa 3D de Veracruz */}
       <div className="login-art" ref={artRef}>
         <div className="lm" aria-hidden="true">
-          <div className="lm-tilt">
           <div className="lm-stage">
+            {/* Fondo fijo (piso y ambientación) */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="lm-img" src="/brand/veracruz-3d.webp" alt="" width={1920} height={1440} fetchPriority="high" decoding="async" />
+            <img className="lm-bg" src="/brand/veracruz-3d-fondo.webp" alt="" width={1920} height={1440} fetchPriority="high" decoding="async" />
             <span className="lm-golfo" style={{ left: `${GOLFO.x}%`, top: `${GOLFO.y}%` }}>Golfo de México</span>
-            {CIUDADES.map(([nombre, x, y, lado], i) => (
-              <span key={nombre} className={`lm-pin ${lado}`} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(i * 0.37) % 2.4}s` }}>
-                <i /><b>{nombre}</b>
-              </span>
-            ))}
-            <span className="lm-sede" style={{ left: `${SEDE.x}%`, top: `${SEDE.y}%` }}><i /><i /></span>
-            <span className="lm-medallon" style={{ left: `${MEDALLON.x}%`, top: `${MEDALLON.y}%`, width: `${MEDALLON.d}%` }}>
+
+            {/* Solo la forma del estado se mueve con el cursor */}
+            <div className="lm-geo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/cime-3d-emblem.webp" alt="" />
-              <span className="lm-medallon-tag"><b>Veracruz · CIME</b><small>Sede del Colegio</small></span>
-            </span>
+              <img className="lm-map" src="/brand/veracruz-3d-mapa.webp" alt="" width={1920} height={1440} fetchPriority="high" decoding="async" />
+              {CIUDADES.map(([nombre, x, y, lado], i) => (
+                <span key={nombre} className={`lm-pin ${lado}`} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(i * 0.37) % 2.4}s` }}>
+                  <i /><b>{nombre}</b>
+                </span>
+              ))}
+              <span className="lm-sede" style={{ left: `${SEDE.x}%`, top: `${SEDE.y}%` }}><i /><i /></span>
+              <span className="lm-medallon" style={{ left: `${MEDALLON.x}%`, top: `${MEDALLON.y}%`, width: `${MEDALLON.d}%` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/cime-3d-emblem.webp" alt="" />
+                <span className="lm-medallon-tag"><b>Veracruz · CIME</b><small>Sede del Colegio</small></span>
+              </span>
+            </div>
           </div>
-          </div>
-          <div className="lm-spot" />
         </div>
 
         {/* Marca — emblema 3D con fondo transparente */}
