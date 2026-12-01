@@ -160,7 +160,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
   const isTesorero   = user.role === "CONTADOR_TESORERO"
   const currentTitle = pageTitle
     ?? TITLES[pathname]
-    ?? Object.entries(TITLES).find(([k]) => pathname.startsWith(k + "/"))?.[1]
+    ?? Object.entries(TITLES).filter(([k]) => pathname.startsWith(k + "/")).sort((a, b) => b[0].length - a[0].length)[0]?.[1]
     ?? "Portal CIME"
 
   useEffect(() => {
@@ -365,7 +365,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
             )}
             {g.items.map(item => {
               const active = pathname === item.href
-                || (item.href !== "/" && item.href !== "/admin" && item.href !== "/dashboard"
+                || (item.href !== "/" && item.href !== "/admin" && item.href !== "/dashboard" && item.href !== "/tesorero" && item.href !== "/perito"
                     && pathname.startsWith(item.href + "/"))
               return (
                 <Link
@@ -723,7 +723,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
           const isMenuBtn = item.href === null
           const active = !isMenuBtn && (
             pathname === item.href
-            || (item.href !== "/" && item.href !== "/admin" && item.href !== "/dashboard"
+            || (item.href !== "/" && item.href !== "/admin" && item.href !== "/dashboard" && item.href !== "/tesorero" && item.href !== "/perito"
                 && pathname.startsWith(item.href + "/"))
           )
           const hasBadge = (item as any).badge && (user.mensajesNoLeidos ?? 0) > 0
