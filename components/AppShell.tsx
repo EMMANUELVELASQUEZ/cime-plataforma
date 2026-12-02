@@ -129,6 +129,7 @@ const TITLES: Record<string, string> = {
   "/tesorero/mensajes":              "Mensajes",
   "/tesorero/avisos":                "Avisos",
   "/perito/mis-pagos":               "Mis Pagos",
+  "/perito/planes":                  "Planes de pago",
   "/dashboard":              "Inicio",
   "/dashboard/cursos":       "Mis cursos",
   "/dashboard/calendario":   "Calendario",
@@ -303,6 +304,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         { href: "/perito/expedientes",            icon: <FolderOpen size={18} strokeWidth={1.75} />, label: "Expedientes" },
         { href: "/perito/documentos",             icon: <BookMarked size={18} strokeWidth={1.75} />, label: "Documentos" },
         { href: "/perito/mis-pagos",              icon: <CreditCard size={18} strokeWidth={1.75} />, label: "Mis Pagos" },
+        { href: "/perito/planes",                 icon: <FileText   size={18} strokeWidth={1.75} />, label: "Planes de pago" },
       ],
     },
     {

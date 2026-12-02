@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { FileText } from "lucide-react"
+import PrecioIva from "@/components/PrecioIva"
+import { desgloseIva, mxn, IVA_PCT } from "@/lib/iva"
 
 // Types 
 export type SolicitudResumen = {
@@ -30,9 +32,13 @@ interface Props {
 
 const WA_NUMBER = "522292654241"
 
-function buildWaUrl(planNombre: string, userName: string) {
+function buildWaUrl(plan: { nombre: string; monto: number; iva: boolean }, userName: string) {
+  const d = desgloseIva(plan.monto, plan.iva)
+  const importe = d.aplicaIva
+    ? ` (${mxn(d.subtotal)} + IVA ${IVA_PCT}% = total ${mxn(d.total)} MXN)`
+    : ` (${mxn(d.total)} MXN)`
   const text = encodeURIComponent(
-    `Hola, soy ${userName} y estoy interesado/a en el plan "${planNombre}" publicado en la plataforma del CIME Veracruz. ¿Me podría orientar sobre el proceso de inscripción? Gracias.`
+    `Hola, soy ${userName} y estoy interesado/a en el plan "${plan.nombre}"${importe} publicado en la plataforma del CIME Veracruz. ¿Me podría orientar sobre el proceso de inscripción? Gracias.`
   )
   return `https://wa.me/${WA_NUMBER}?text=${text}`
 }
@@ -45,10 +51,6 @@ function WhatsAppIcon({ size = 18 }: { size?: number }) {
     </svg>
   )
 }
-
-// Helpers 
-const money = (n: number) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n)
 
 // Toast system 
 type Toast = { id: number; message: string; type: "ok" | "bad" }
@@ -104,7 +106,7 @@ const ESTADO_CFG: Record<string, EstadoCfg> = {
     label: "En contacto",
     color: "#2563EB",
     bg: "#DBEAFE",
-    btnLabel: "En contacto con la administracion",
+    btnLabel: "En contacto con la administración",
     disabled: true,
   },
  ACTIVO: {
@@ -134,11 +136,21 @@ export default function PlanesView({ planes, userId, userName }: Props) {
     return map
   })
   const [loading, setLoading] = useState<Record<string, boolean>>({})
+  const [aceptaIva, setAceptaIva] = useState<Record<string, boolean>>({})
 
   async function handleSolicitar(planId: string) {
+    const plan = planes.find(p => p.id === planId)
+    if (plan?.iva && !aceptaIva[planId]) {
+      push(`Confirma que leíste el total con IVA (${IVA_PCT}%) antes de enviar tu solicitud.`, "bad")
+      return
+    }
     setLoading(prev => ({ ...prev, [planId]: true }))
     try {
-      const res = await fetch(`/api/planes/${planId}/solicitar`, { method: "POST" })
+      const res = await fetch(`/api/planes/${planId}/solicitar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aceptaIva: !!aceptaIva[planId] }),
+      })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
         push(data.error ?? "Error al enviar solicitud.", "bad")
@@ -148,7 +160,7 @@ export default function PlanesView({ planes, userId, userName }: Props) {
       setSolicitudes(prev => ({ ...prev, [planId]: sol }))
       push("Solicitud enviada. La administración se pondrá en contacto contigo pronto.", "ok")
     } catch {
-      push("Error de conexion. Intenta de nuevo.", "bad")
+      push("Error de conexión. Intenta de nuevo.", "bad")
     } finally {
       setLoading(prev => ({ ...prev, [planId]: false }))
     }
@@ -166,7 +178,7 @@ export default function PlanesView({ planes, userId, userName }: Props) {
       }}>
         <FileText size={40} strokeWidth={1.25} style={{ margin: "0 auto 16px", opacity: .3 }} />
         <p style={{ fontSize: ".9rem" }}>No hay planes disponibles en este momento.</p>
-        <p style={{ fontSize: ".8rem", marginTop: 6 }}>El colegio publicara los planes activos pronto.</p>
+        <p style={{ fontSize: ".8rem", marginTop: 6 }}>El colegio publicará los planes activos pronto.</p>
       </div>
     )
   }
@@ -271,25 +283,6 @@ export default function PlanesView({ planes, userId, userName }: Props) {
                   {plan.nombre}
                 </div>
 
-                {/* Monto */}
-                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
-                  <span className="font-montserrat" style={{
-                    fontSize: "2rem",
-                    fontWeight: 800,
-                    color: "#fff",
-                    letterSpacing: "-.03em",
-                    lineHeight: 1,
-                  }}>
-                    {money(plan.monto)}
-                  </span>
-                  <div style={{ display: "flex", flexDirection: "column" as const }}>
-                    <span style={{ fontSize: ".68rem", color: "rgba(255,255,255,.45)", lineHeight: 1.2 }}>MXN</span>
-                    {plan.iva && (
-                      <span style={{ fontSize: ".68rem", color: "rgba(255,255,255,.45)", lineHeight: 1.2 }}>+ IVA</span>
-                    )}
-                  </div>
-                </div>
-
                 {/* Estado badge if solicited */}
                 {estadoCfg && (
                   <div style={{
@@ -337,18 +330,7 @@ export default function PlanesView({ planes, userId, userName }: Props) {
                   </p>
                 )}
 
-                {plan.iva && (
-                  <div style={{
-                    fontSize: ".76rem",
-                    color: "var(--muted)",
-                    padding: "6px 10px",
-                    background: "var(--surface-2)",
-                    borderRadius: 6,
-                    border: "1px solid var(--line)",
-                  }}>
- Precio + 16% IVA. Se emite factura electronica.
-                  </div>
-                )}
+                <PrecioIva monto={plan.monto} iva={plan.iva} />
 
                 {/* Contact info strip */}
                 <div style={{
@@ -365,10 +347,23 @@ export default function PlanesView({ planes, userId, userName }: Props) {
 
                 {/* CTA */}
                 <div style={{ marginTop: "auto", paddingTop: 4, display: "flex", flexDirection: "column" as const, gap: 8 }}>
+                  {plan.iva && (!estadoCfg || !estadoCfg.disabled) && (
+                    <label className={`piva-ack${aceptaIva[plan.id] ? " on" : ""}`}>
+                      <input
+                        type="checkbox"
+                        checked={!!aceptaIva[plan.id]}
+                        onChange={e => setAceptaIva(prev => ({ ...prev, [plan.id]: e.target.checked }))}
+                      />
+                      <span>
+                        Leí y acepto que el total a pagar es de <strong>{mxn(desgloseIva(plan.monto, true).total)}</strong>,
+                        que ya incluye el IVA del {IVA_PCT}%.
+                      </span>
+                    </label>
+                  )}
                   {!estadoCfg ? (
                     <button
                       onClick={() => handleSolicitar(plan.id)}
-                      disabled={isLoading}
+                      disabled={isLoading || (plan.iva && !aceptaIva[plan.id])}
                       style={{
                         width: "100%",
                         padding: "10px 16px",
@@ -378,8 +373,8 @@ export default function PlanesView({ planes, userId, userName }: Props) {
                         color: "#fff",
                         fontSize: ".88rem",
                         fontWeight: 600,
-                        cursor: isLoading ? "not-allowed" : "pointer",
-                        opacity: isLoading ? .7 : 1,
+                        cursor: isLoading || (plan.iva && !aceptaIva[plan.id]) ? "not-allowed" : "pointer",
+                        opacity: isLoading || (plan.iva && !aceptaIva[plan.id]) ? .55 : 1,
                         transition: "opacity .15s",
                         fontFamily: "inherit",
                       }}
@@ -389,7 +384,7 @@ export default function PlanesView({ planes, userId, userName }: Props) {
                   ) : (
                     <button
                       onClick={estadoCfg.disabled ? undefined : () => handleSolicitar(plan.id)}
-                      disabled={estadoCfg.disabled || isLoading}
+                      disabled={estadoCfg.disabled || isLoading || (plan.iva && !aceptaIva[plan.id])}
                       style={{
                         width: "100%",
                         padding: "10px 16px",
@@ -410,7 +405,7 @@ export default function PlanesView({ planes, userId, userName }: Props) {
 
                   {/* WhatsApp button */}
                   <a
-                    href={buildWaUrl(plan.nombre, userName)}
+                    href={buildWaUrl(plan, userName)}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{

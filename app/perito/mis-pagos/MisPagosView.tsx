@@ -18,6 +18,8 @@ interface PagoCursoPerito {
 
 interface Props {
   pagos: PagoCursoPerito[]
+  /** Contenido extra bajo el encabezado (p. ej. tarifas vigentes con IVA). */
+  children?: React.ReactNode
   nombre: string
   numeroPerito: string | null
 }
@@ -39,7 +41,7 @@ function fmt(n: number) {
   return `$${n.toLocaleString("es-MX", { minimumFractionDigits: 2 })}`
 }
 
-export default function MisPagosView({ pagos, nombre, numeroPerito }: Props) {
+export default function MisPagosView({ pagos, nombre, numeroPerito, children }: Props) {
   const totalMonto = pagos.reduce((s, p) => s + p.monto, 0)
   const totalPagado = pagos.reduce((s, p) => s + p.pagado, 0)
   const totalSaldo = pagos.reduce((s, p) => s + p.saldo, 0)
@@ -105,7 +107,7 @@ export default function MisPagosView({ pagos, nombre, numeroPerito }: Props) {
               Tienes un saldo pendiente de {fmt(totalSaldo)}
             </div>
             <div style={{ fontSize: 13, color: "#7F1D1D", marginTop: 2 }}>
-              Comunicate con la administracion para regularizar tu situacion.
+              Comunícate con la administración para regularizar tu situación.
             </div>
           </div>
         </div>
@@ -123,10 +125,12 @@ export default function MisPagosView({ pagos, nombre, numeroPerito }: Props) {
         }}>
           <div style={{ color: "#059669", fontSize: 18, lineHeight: 1 }}>✓</div>
           <div style={{ fontSize: 14, fontWeight: 600, color: "#065F46" }}>
-            Tus pagos estan al dia.
+            Tus pagos están al día.
           </div>
         </div>
       ) : null}
+
+      {children && <div style={{ marginBottom: 24 }}>{children}</div>}
 
       {/* Summary cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12, marginBottom: 24 }}>
