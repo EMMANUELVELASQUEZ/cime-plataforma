@@ -39,6 +39,7 @@ model Usuario {
   movimientosPerito    MovimientoPerito[]
   evaluacionesPerito   EvaluacionPerito[]
   validacionesPerito   ValidacionPerito[]
+  lecturasAvisoCurso   AvisoCursoLectura[]
 
   @@index([rol, estado])
 }
@@ -91,6 +92,43 @@ model Curso {
   modulos   ModuloCurso[]
   inscritos InscripcionCurso[]
   pagos     Pago[]
+  avisos    AvisoCurso[]
+}
+
+/// Aviso publicado por la administración para los inscritos de un curso
+/// (aviso general, aviso importante o reunión en línea con enlace de Zoom/Meet/Teams).
+model AvisoCurso {
+  id           String              @id @default(cuid())
+  cursoId      String
+  tipo         String              @default("AVISO") // AVISO | IMPORTANTE | REUNION
+  titulo       String
+  mensaje      String
+  plataforma   String? // ZOOM | MEET | TEAMS | OTRA
+  enlace       String?
+  fechaReunion DateTime?
+  duracionMin  Int?
+  idReunion    String?
+  codigoAcceso String?
+  fijado       Boolean             @default(false)
+  autor        String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  curso        Curso               @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  lecturas     AvisoCursoLectura[]
+
+  @@index([cursoId, createdAt])
+}
+
+model AvisoCursoLectura {
+  id        String     @id @default(cuid())
+  avisoId   String
+  usuarioId String
+  createdAt DateTime   @default(now())
+  aviso     AvisoCurso @relation(fields: [avisoId], references: [id], onDelete: Cascade)
+  usuario   Usuario    @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([avisoId, usuarioId])
+  @@index([usuarioId])
 }
 
 enum EstadoCurso {
