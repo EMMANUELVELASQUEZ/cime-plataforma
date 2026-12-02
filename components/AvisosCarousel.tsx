@@ -108,7 +108,7 @@ export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio" }
         )}
 
         {/* Content overlay */}
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "center", padding: "24px 32px", maxWidth: "75%" }}>
+        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "center", padding: total > 1 ? "24px 64px" : "24px 32px", maxWidth: "78%" }}>
           <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
             <span style={{
               padding: "4px 12px", borderRadius: 20, fontSize: ".72rem", fontWeight: 800,
@@ -145,7 +145,7 @@ export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio" }
         {/* Prev / Next arrows */}
         {total > 1 && (
           <>
-            <button onClick={prev} style={{
+            <button onClick={prev} aria-label="Aviso anterior" style={{
               position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)",
               width: 36, height: 36, borderRadius: "50%", border: "1px solid rgba(255,255,255,.25)",
               background: "rgba(0,0,0,.35)", backdropFilter: "blur(6px)",
@@ -153,7 +153,7 @@ export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio" }
               display: "flex", alignItems: "center", justifyContent: "center",
               transition: "background .15s",
             }}>‹</button>
-            <button onClick={next} style={{
+            <button onClick={next} aria-label="Aviso siguiente" style={{
               position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)",
               width: 36, height: 36, borderRadius: "50%", border: "1px solid rgba(255,255,255,.25)",
               background: "rgba(0,0,0,.35)", backdropFilter: "blur(6px)",

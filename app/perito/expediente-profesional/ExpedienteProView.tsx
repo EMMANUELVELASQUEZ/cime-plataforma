@@ -61,7 +61,7 @@ export default function ExpedienteProView({ usuario, especialidades, formacion, 
   }
 
   return (
-    <div style={{ maxWidth: 860, margin: "0 auto" }}>
+    <div style={{ maxWidth: 980 }}>
 
       {/* Tab switcher */}
       <div style={{

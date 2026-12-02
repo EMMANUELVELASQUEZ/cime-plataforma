@@ -18,18 +18,20 @@ interface PagoCursoPerito {
 
 interface Props {
   pagos: PagoCursoPerito[]
-  /** Contenido extra bajo el encabezado (p. ej. tarifas vigentes con IVA). */
+  /** Contenido extra bajo el aviso de saldo (p. ej. tarifas vigentes con IVA). */
   children?: React.ReactNode
   nombre: string
   numeroPerito: string | null
 }
 
-const ESTADO_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  "PAGÓ":      { label: "PAGÓ",      color: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
-  "NO PAGÓ":   { label: "NO PAGÓ",   color: "#DC2626", bg: "#FEF2F2", border: "#FECACA" },
-  "PARCIAL":   { label: "PARCIAL",   color: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
-  "EXENTO":    { label: "EXENTO",    color: "#6B7280", bg: "#F9FAFB", border: "#E5E7EB" },
-  "PENDIENTE": { label: "PENDIENTE", color: "#1D4ED8", bg: "#EFF6FF", border: "#BFDBFE" },
+// Estado → etiqueta y tono del sistema de diseño (chip ok/bad/warn/info)
+function estadoInfo(estado: string): { label: string; tono: string } {
+  const e = estado.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[_\s]+/g, " ").trim()
+  if (e === "PAGO" || e === "PAGADO") return { label: "Pagó", tono: "ok" }
+  if (e === "NO PAGO") return { label: "No pagó", tono: "bad" }
+  if (e === "PARCIAL") return { label: "Parcial", tono: "warn" }
+  if (e === "EXENTO") return { label: "Exento", tono: "" }
+  return { label: "Pendiente", tono: "info" }
 }
 
 const MESES = [
@@ -37,225 +39,111 @@ const MESES = [
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ]
 
-function fmt(n: number) {
-  return `$${n.toLocaleString("es-MX", { minimumFractionDigits: 2 })}`
-}
+const fmt = (n: number) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2 })
 
 export default function MisPagosView({ pagos, nombre, numeroPerito, children }: Props) {
   const totalMonto = pagos.reduce((s, p) => s + p.monto, 0)
   const totalPagado = pagos.reduce((s, p) => s + p.pagado, 0)
   const totalSaldo = pagos.reduce((s, p) => s + p.saldo, 0)
 
-  const thStyle: React.CSSProperties = {
-    padding: "9px 12px",
-    textAlign: "left",
-    fontSize: 10,
-    fontWeight: 700,
-    letterSpacing: ".07em",
-    textTransform: "uppercase",
-    color: "#E0E8FF",
-    whiteSpace: "nowrap",
-    borderBottom: "2px solid rgba(255,255,255,.12)",
-  }
+  const resumen = [
+    { label: "Total facturado", value: fmt(totalMonto), color: "var(--fg)" },
+    { label: "Total pagado", value: fmt(totalPagado), color: "var(--ok)" },
+    { label: "Saldo pendiente", value: fmt(totalSaldo), color: totalSaldo > 0 ? "var(--bad)" : "var(--ok)" },
+    { label: "Cursos registrados", value: String(pagos.length), color: "var(--fg)" },
+  ]
 
   return (
-    <div style={{ padding: "24px", maxWidth: 1100, margin: "0 auto" }}>
-
-      {/* Header */}
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 16,
-        marginBottom: 24,
-        padding: "16px 20px",
-        background: "#fff",
-        borderRadius: 10,
-        border: "1px solid #E2E8F0",
-        boxShadow: "0 1px 4px rgba(0,0,0,.05)",
-      }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 20, fontWeight: 800, color: "#0D2060", lineHeight: 1.2 }}>
-            Estado de Cuenta
-          </div>
-          <div style={{ fontSize: 13, color: "#64748B", marginTop: 2 }}>
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Estado de cuenta</h1>
+          <p>
             {nombre}
-            {numeroPerito && (
-              <span style={{ fontFamily: "monospace", fontWeight: 600, marginLeft: 10, color: "#475569" }}>
-                CIME-PER-{numeroPerito}
-              </span>
-            )}
-          </div>
+            {numeroPerito && <span className="mono" style={{ marginLeft: 10 }}>CIME-PER-{numeroPerito}</span>}
+          </p>
         </div>
       </div>
 
-      {/* Alert banner */}
       {totalSaldo > 0 ? (
-        <div style={{
-          padding: "14px 18px",
-          background: "#FEF2F2",
-          border: "1px solid #FECACA",
-          borderLeft: "4px solid #DC2626",
-          borderRadius: 8,
-          marginBottom: 20,
-          display: "flex",
-          alignItems: "flex-start",
-          gap: 12,
-        }}>
-          <div style={{ color: "#DC2626", fontSize: 18, lineHeight: 1, flexShrink: 0 }}>!</div>
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#991B1B" }}>
-              Tienes un saldo pendiente de {fmt(totalSaldo)}
-            </div>
-            <div style={{ fontSize: 13, color: "#7F1D1D", marginTop: 2 }}>
-              Comunícate con la administración para regularizar tu situación.
-            </div>
-          </div>
+        <div className="mp-alert bad" role="status">
+          <b>Tienes un saldo pendiente de {fmt(totalSaldo)}</b>
+          <span>Comunícate con la administración para regularizar tu situación.</span>
         </div>
       ) : pagos.length > 0 ? (
-        <div style={{
-          padding: "14px 18px",
-          background: "#ECFDF5",
-          border: "1px solid #A7F3D0",
-          borderLeft: "4px solid #059669",
-          borderRadius: 8,
-          marginBottom: 20,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-        }}>
-          <div style={{ color: "#059669", fontSize: 18, lineHeight: 1 }}>✓</div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: "#065F46" }}>
-            Tus pagos están al día.
-          </div>
+        <div className="mp-alert ok" role="status">
+          <b>Tus pagos están al día.</b>
         </div>
       ) : null}
 
-      {children && <div style={{ marginBottom: 24 }}>{children}</div>}
+      {children}
 
-      {/* Summary cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12, marginBottom: 24 }}>
-        {[
-          { label: "Total Facturado",    value: fmt(totalMonto),         color: "#0D2060", accent: "#1E40AF" },
-          { label: "Total Pagado",       value: fmt(totalPagado),        color: "#065F46", accent: "#059669" },
-          { label: "Saldo Pendiente",    value: fmt(totalSaldo),         color: totalSaldo > 0 ? "#991B1B" : "#065F46", accent: totalSaldo > 0 ? "#DC2626" : "#059669" },
-          { label: "Cursos Registrados", value: String(pagos.length),    color: "#1E3A5F", accent: "#2563EB" },
-        ].map((card) => (
-          <div key={card.label} style={{
-            background: "#fff",
-            border: "1px solid #E2E8F0",
-            borderRadius: 8,
-            padding: "14px 16px",
-            borderLeft: `4px solid ${card.accent}`,
-            boxShadow: "0 1px 3px rgba(0,0,0,.06)",
-          }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#64748B", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 4 }}>
-              {card.label}
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: card.color, fontFamily: "monospace", letterSpacing: "-.01em" }}>
-              {card.value}
-            </div>
+      <div className="grid g-4 mp-resumen">
+        {resumen.map(c => (
+          <div key={c.label} className="card stat">
+            <span className="eyebrow">{c.label}</span>
+            <b className="mono" style={{ color: c.color, fontFamily: "var(--f-body)", fontSize: "1.5rem" }}>{c.value}</b>
           </div>
         ))}
       </div>
 
-      {/* Table */}
-      {pagos.length === 0 ? (
-        <div style={{
-          padding: "40px",
-          textAlign: "center",
-          background: "#fff",
-          borderRadius: 10,
-          border: "1px solid #E2E8F0",
-          color: "#94A3B8",
-          fontSize: 14,
-        }}>
-          No tienes registros de pago en el sistema.
-          <br />
-          <span style={{ fontSize: 12, marginTop: 8, display: "block" }}>Contacta a la administracion si crees que esto es un error.</span>
-        </div>
-      ) : (
-        <div style={{ overflowX: "auto", borderRadius: 8, border: "1px solid #E2E8F0", boxShadow: "0 2px 8px rgba(0,0,0,.05)" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-            <thead>
-              <tr style={{ background: "#0D2060" }}>
-                <th style={{ ...thStyle, width: 60 }}>Año</th>
-                <th style={{ ...thStyle, width: 100 }}>Mes</th>
-                <th style={{ ...thStyle }}>Concepto / Curso</th>
-                <th style={{ ...thStyle, textAlign: "right" }}>Monto</th>
-                <th style={{ ...thStyle, textAlign: "right" }}>Pagado</th>
-                <th style={{ ...thStyle, textAlign: "right" }}>Saldo</th>
-                <th style={{ ...thStyle, width: 110 }}>Estado</th>
-                <th style={{ ...thStyle }}>Notas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pagos.map((pago, idx) => {
-                const ec = ESTADO_CONFIG[pago.estado] ?? ESTADO_CONFIG["PENDIENTE"]
-                const bg = ec.bg
-
-                return (
-                  <tr key={pago.id} style={{ background: bg, borderBottom: `1px solid ${ec.border}` }}>
-                    <td style={{ padding: "8px 12px", textAlign: "center", fontWeight: 600, color: "#0F172A" }}>
-                      {pago.anio}
-                    </td>
-                    <td style={{ padding: "8px 12px", color: "#475569" }}>
-                      {pago.mes ? MESES[pago.mes] : "—"}
-                    </td>
-                    <td style={{ padding: "8px 12px", fontWeight: 500, color: "#0F172A" }}>
-                      {pago.concepto}
-                    </td>
-                    <td style={{ padding: "8px 12px", textAlign: "right", fontFamily: "monospace", fontWeight: 600, color: "#1E3A5F" }}>
-                      {fmt(pago.monto)}
-                    </td>
-                    <td style={{ padding: "8px 12px", textAlign: "right", fontFamily: "monospace", fontWeight: 600, color: "#065F46" }}>
-                      {fmt(pago.pagado)}
-                    </td>
-                    <td style={{ padding: "8px 12px", textAlign: "right", fontFamily: "monospace", fontWeight: 700, color: pago.saldo > 0 ? "#DC2626" : "#059669" }}>
-                      {fmt(pago.saldo)}
-                    </td>
-                    <td style={{ padding: "8px 12px" }}>
-                      <span style={{
-                        display: "inline-block",
-                        padding: "3px 9px",
-                        borderRadius: 4,
-                        fontSize: 11,
-                        fontWeight: 700,
-                        background: ec.bg,
-                        color: ec.color,
-                        border: `1px solid ${ec.border}`,
-                        letterSpacing: ".04em",
-                      }}>
-                        {ec.label}
-                      </span>
-                    </td>
-                    <td style={{ padding: "8px 12px", color: "#64748B", fontSize: 12 }}>
-                      {pago.notas || "—"}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-            <tfoot>
-              <tr style={{ background: "#0D2060", borderTop: "2px solid rgba(255,255,255,.2)" }}>
-                <td colSpan={3} style={{ padding: "9px 12px", color: "#E0E8FF", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em" }}>
-                  TOTALES
-                </td>
-                <td style={{ padding: "9px 12px", textAlign: "right", fontFamily: "monospace", fontWeight: 700, color: "#E0E8FF" }}>{fmt(totalMonto)}</td>
-                <td style={{ padding: "9px 12px", textAlign: "right", fontFamily: "monospace", fontWeight: 700, color: "#6EE7B7" }}>{fmt(totalPagado)}</td>
-                <td style={{ padding: "9px 12px", textAlign: "right", fontFamily: "monospace", fontWeight: 700, color: totalSaldo > 0 ? "#FCA5A5" : "#6EE7B7" }}>{fmt(totalSaldo)}</td>
-                <td colSpan={2}></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      )}
-
-      <div style={{ marginTop: 20, padding: "12px 16px", background: "#F8FAFC", borderRadius: 8, border: "1px solid #E2E8F0" }}>
-        <p style={{ fontSize: 11, color: "#94A3B8", margin: 0, lineHeight: 1.6 }}>
-          Este estado de cuenta es de solo lectura. Si detectas algun error o discrepancia en tus registros,
-          ponte en contacto con la tesoreria del Colegio de Ingenieros Mecanicos y Electricistas de Veracruz.
-        </p>
+      <div className="card">
+        <div className="card-h"><h2>Historial de cursos y pagos</h2></div>
+        {pagos.length === 0 ? (
+          <div className="empty">
+            No tienes registros de pago en el sistema.
+            <span style={{ fontSize: ".8rem" }}>Contacta a la administración si crees que esto es un error.</span>
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Año</th>
+                  <th>Mes</th>
+                  <th>Concepto / curso</th>
+                  <th style={{ textAlign: "right" }}>Monto</th>
+                  <th style={{ textAlign: "right" }}>Pagado</th>
+                  <th style={{ textAlign: "right" }}>Saldo</th>
+                  <th>Estado</th>
+                  <th>Notas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pagos.map(pago => {
+                  const ec = estadoInfo(pago.estado)
+                  return (
+                    <tr key={pago.id}>
+                      <td className="num">{pago.anio}</td>
+                      <td className="muted">{pago.mes ? MESES[pago.mes] : "—"}</td>
+                      <td style={{ fontWeight: 500 }}>{pago.concepto}</td>
+                      <td className="mono" style={{ textAlign: "right" }}>{fmt(pago.monto)}</td>
+                      <td className="mono" style={{ textAlign: "right", color: "var(--ok)" }}>{fmt(pago.pagado)}</td>
+                      <td className="mono" style={{ textAlign: "right", fontWeight: 700, color: pago.saldo > 0 ? "var(--bad)" : "var(--ok)" }}>{fmt(pago.saldo)}</td>
+                      <td><span className={`chip nodot ${ec.tono}`}>{ec.label}</span></td>
+                      <td className="muted" style={{ fontSize: ".8rem" }}>{pago.notas || "—"}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="mp-total">
+                  <td colSpan={3}>Totales</td>
+                  <td className="mono" style={{ textAlign: "right" }}>{fmt(totalMonto)}</td>
+                  <td className="mono" style={{ textAlign: "right", color: "var(--ok)" }}>{fmt(totalPagado)}</td>
+                  <td className="mono" style={{ textAlign: "right", color: totalSaldo > 0 ? "var(--bad)" : "var(--ok)" }}>{fmt(totalSaldo)}</td>
+                  <td colSpan={2}></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
       </div>
-    </div>
+
+      <p className="muted" style={{ fontSize: ".78rem", lineHeight: 1.6, margin: 0, maxWidth: "75ch" }}>
+        Este estado de cuenta es de solo lectura. Si detectas algún error o discrepancia en tus registros,
+        ponte en contacto con la tesorería del Colegio de Ingenieros Mecánicos y Electricistas de Veracruz.
+      </p>
+    </>
   )
 }

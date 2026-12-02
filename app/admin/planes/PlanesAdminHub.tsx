@@ -608,7 +608,7 @@ export default function PlanesAdminHub({ data }: Props) {
 
               <label style={{ display: "flex", flexDirection: "column" as const, gap: 5 }}>
                 <span style={{ fontSize: ".78rem", fontWeight: 600, color: "var(--muted)", letterSpacing: ".04em" }}>
- DESCRIPCION
+ DESCRIPCIÓN
                 </span>
                 <textarea
                   value={form.descripcion}

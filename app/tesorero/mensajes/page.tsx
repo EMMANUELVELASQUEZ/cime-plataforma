@@ -77,7 +77,7 @@ export default function ColegiadoMensajesPage() {
   }
 
   return (
-    <div style={{ padding: "24px 28px", display: "flex", flexDirection: "column" }}>
+    <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
       <TesHero
         eyebrow="Tesorería · Mensajes"
         title="Chat con"
@@ -90,15 +90,14 @@ export default function ColegiadoMensajesPage() {
       <div
         className="mobile-chat-container"
         style={{
-          flex: 1,
           display: "flex",
           flexDirection: "column",
           border: "1px solid var(--line)",
           borderRadius: "var(--r-lg)",
           overflow: "hidden",
           background: "var(--surface)",
-          minHeight: 0,
-          height: "calc(100dvh - 190px)",
+          height: "calc(100dvh - 330px)",
+          minHeight: 420,
         }}
       >
         {/* Bubbles */}
@@ -115,7 +114,7 @@ export default function ColegiadoMensajesPage() {
           {mensajes.length === 0 ? (
             <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <p style={{ color: "var(--muted)", fontSize: ".88rem", textAlign: "center" }}>
- Envia un mensaje a la administracion para iniciar la conversacion.
+ Envía un mensaje a la administración para iniciar la conversación.
               </p>
             </div>
           ) : (
