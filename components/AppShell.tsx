@@ -257,7 +257,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         { href: "/tesorero/captura",   icon: <ClipboardPen    size={18} strokeWidth={1.75} />, label: "Captura de ingresos" },
         { href: "/tesorero/calendario",icon: <CalendarDays    size={18} strokeWidth={1.75} />, label: "Calendario financiero" },
         { href: "/tesorero/pagos",     icon: <CreditCard      size={18} strokeWidth={1.75} />, label: "Gestión de Pagos" },
-        { href: "/tesorero/captura",   icon: <ClipboardPen    size={18} strokeWidth={1.75} />, label: "Captura" },
+        { href: "/tesorero/cobranza",  icon: <TrendingUp      size={18} strokeWidth={1.75} />, label: "Cobranza" },
         { href: "/tesorero/reportes",  icon: <PieChart        size={18} strokeWidth={1.75} />, label: "Reportes" },
         { href: "/tesorero/facturas",  icon: <Receipt         size={18} strokeWidth={1.75} />, label: "Facturas" },
         { href: "/tesorero/mensajes",  icon: <MessageCircle   size={18} strokeWidth={1.75} />, label: "Mensajes" },
