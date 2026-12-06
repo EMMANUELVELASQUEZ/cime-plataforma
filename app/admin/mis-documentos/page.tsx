@@ -222,10 +222,10 @@ export default function MisDocumentosPage() {
   }, {})
 
   return (
-    <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+    <div style={{ display: "grid", gap: 22 }}>
 
       {/* Page Header */}
-      <div className="page-head" style={{ marginBottom: 32 }}>
+      <div className="page-head">
         <div>
           <p style={{
             fontFamily: "var(--f-data)",
@@ -238,7 +238,7 @@ export default function MisDocumentosPage() {
           }}>
  Administración · Panel del Colegio
           </p>
-          <h1 style={{ fontSize: "1.75rem" }}>Mis Documentos</h1>
+          <h1>Mis Documentos</h1>
           <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: 4 }}>
  Almacén privado de certificados, títulos y documentos oficiales.
           </p>

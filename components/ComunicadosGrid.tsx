@@ -406,7 +406,7 @@ export default function ComunicadosGrid({ items }: { items: Item[] }) {
         <div style={{ marginBottom: 36 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
             <span style={{ fontSize: ".7rem", fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase", color: "#0D2060" }}>
- Proximos y Recientes
+ Próximos y recientes
             </span>
             <div style={{ flex: 1, height: 1, background: "var(--line)" }} />
             <span style={{ fontSize: ".72rem", color: "var(--muted)" }}>{activosSorted.length}</span>

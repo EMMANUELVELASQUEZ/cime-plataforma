@@ -80,7 +80,7 @@ export default async function PeritoInformacionPage() {
   }
 
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto" }}>
+    <div>
 
       {/* COVER + AVATAR  */}
       <div style={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 16, overflow: "hidden", boxShadow: "var(--shadow-sm)", marginBottom: 24 }}>

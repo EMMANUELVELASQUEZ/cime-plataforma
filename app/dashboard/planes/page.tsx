@@ -28,7 +28,7 @@ export default async function PlanesPage() {
       <div className="page-head">
         <div>
           <h1>Planes e inscripciones</h1>
-          <p>Selecciona el plan de tu interés y contáctanos para coordinar tu inscripción.</p>
+          <p>Selecciona el plan de tu interés. Revisa el total con IVA antes de solicitar tu inscripción.</p>
         </div>
       </div>
       <PlanesView planes={serialized} userId={userId} userName={userName} />

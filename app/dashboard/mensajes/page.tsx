@@ -75,30 +75,26 @@ export default function ColegiadoMensajesPage() {
   }
 
   return (
-    <div style={{ padding: "24px 28px", display: "flex", flexDirection: "column" }}>
-      {/* Header */}
-      <div style={{ marginBottom: 16, flexShrink: 0 }}>
-        <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--fg)", margin: 0 }}>
- Chat con Administracion
-        </h1>
-        <p style={{ fontSize: ".8rem", color: "var(--muted)", marginTop: 4 }}>
- Las respuestas pueden tardar unos minutos
-        </p>
+    <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
+      <div className="page-head">
+        <div>
+          <h1>Mensajes</h1>
+          <p>Chat directo con la administración del colegio. Las respuestas pueden tardar unos minutos.</p>
+        </div>
       </div>
 
       {/* Chat container */}
       <div
         className="mobile-chat-container"
         style={{
-          flex: 1,
           display: "flex",
           flexDirection: "column",
           border: "1px solid var(--line)",
           borderRadius: "var(--r-lg)",
           overflow: "hidden",
           background: "var(--surface)",
-          minHeight: 0,
-          height: "calc(100dvh - 190px)",
+          height: "calc(100dvh - 250px)",
+          minHeight: 420,
         }}
       >
         {/* Bubbles */}
@@ -115,7 +111,7 @@ export default function ColegiadoMensajesPage() {
           {mensajes.length === 0 ? (
             <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <p style={{ color: "var(--muted)", fontSize: ".88rem", textAlign: "center" }}>
- Envia un mensaje a la administracion para iniciar la conversacion.
+ Envía un mensaje a la administración para iniciar la conversación.
               </p>
             </div>
           ) : (

@@ -1,6 +1,8 @@
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import ReferenciaPago from "./ReferenciaPago"
+import PrecioIva from "@/components/PrecioIva"
+import TarifasVigentes from "@/components/TarifasVigentes"
 
 export const dynamic = "force-dynamic"
 
@@ -12,11 +14,16 @@ export default async function PagosPage() {
 
   const anio = new Date().getFullYear()
   const inicioAnio = new Date(anio, 0, 1)
-  const [pagos, usuario, planAnual] = await Promise.all([
+  const [pagos, usuario, planes] = await Promise.all([
     prisma.pago.findMany({ where: { usuarioId: userId }, orderBy: { createdAt: "desc" } }),
     prisma.usuario.findUnique({ where: { id: userId }, select: { nombre: true, numeroColegiado: true, numeroPerito: true } }),
-    prisma.planPago.findFirst({ where: { activo: true, tipo: "ANUALIDAD" }, orderBy: { updatedAt: "desc" } }),
+    prisma.planPago.findMany({
+      where: { activo: true },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, nombre: true, tipo: true, monto: true, iva: true, updatedAt: true },
+    }),
   ])
+  const planAnual = planes.filter(p => p.tipo === "ANUALIDAD").sort((a, b) => +b.updatedAt - +a.updatedAt)[0] ?? null
 
   const pendientes = pagos.filter(p => p.estado === "PENDIENTE" || p.estado === "VENCIDO")
   const totalPendiente = pendientes.reduce((s, p) => s + p.monto, 0)
@@ -24,7 +31,6 @@ export default async function PagosPage() {
 
   // Cuota anual del año en curso, según los pagos reales del colegiado
   const cuota = pagos.find(p => /cuota|anual|anualidad|colegiaci/i.test(p.concepto) && p.createdAt >= inicioAnio && p.estado !== "CANCELADO")
-  const cuotaImporte = cuota?.monto ?? planAnual?.monto ?? null
   const cuotaEstado = !cuota ? { label: "Sin registro", cls: "" }
     : cuota.estado === "PAGADO" ? { label: "Pagada", cls: "ok" }
     : cuota.estado === "VENCIDO" ? { label: "Vencida", cls: "bad" }
@@ -74,7 +80,11 @@ export default async function PagosPage() {
           <span className="eyebrow">Cuota anual {anio}</span>
           <dl className="kv">
             <dt>Importe</dt>
-            <dd className="mono">{cuotaImporte != null ? money(cuotaImporte) : "—"}</dd>
+            <dd className="mono">
+              {cuota ? money(cuota.monto)
+                : planAnual ? <PrecioIva variant="compact" monto={planAnual.monto} iva={planAnual.iva} />
+                : "—"}
+            </dd>
             <dt>Vigencia</dt>
             <dd>1 ene – 31 dic {anio}</dd>
             <dt>Estatus</dt>
@@ -82,6 +92,8 @@ export default async function PagosPage() {
           </dl>
         </div>
       </div>
+
+      <TarifasVigentes planes={planes} href="/dashboard/planes" />
 
       <div className="card">
         <div className="card-h"><h2>Historial de pagos</h2></div>

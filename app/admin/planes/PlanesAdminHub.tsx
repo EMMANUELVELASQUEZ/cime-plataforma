@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { FileText, Plus, Edit2, Trash2, ChevronDown, X, Check } from "lucide-react"
+import PrecioIva from "@/components/PrecioIva"
 
 // Types 
 export type SolicitudUsuario = {
@@ -40,9 +41,6 @@ interface Props {
 }
 
 // Helpers 
-const money = (n: number) =>
-  n.toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 })
-
 const fmtDate = (s: string) =>
   new Date(s).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })
 
@@ -610,7 +608,7 @@ export default function PlanesAdminHub({ data }: Props) {
 
               <label style={{ display: "flex", flexDirection: "column" as const, gap: 5 }}>
                 <span style={{ fontSize: ".78rem", fontWeight: 600, color: "var(--muted)", letterSpacing: ".04em" }}>
- DESCRIPCION
+ DESCRIPCIÓN
                 </span>
                 <textarea
                   value={form.descripcion}
@@ -682,7 +680,7 @@ export default function PlanesAdminHub({ data }: Props) {
                     onChange={e => setForm(f => ({ ...f, iva: e.target.checked }))}
                     style={{ width: 15, height: 15, accentColor: "#1B4F91" }}
                   />
-                  <span style={{ fontSize: ".85rem", color: "var(--fg)" }}>Incluye IVA (16%)</span>
+                  <span style={{ fontSize: ".85rem", color: "var(--fg)" }}>Cobrar IVA (16%) adicional al monto</span>
                 </label>
 
                 {editingPlan && (
@@ -697,6 +695,15 @@ export default function PlanesAdminHub({ data }: Props) {
                   </label>
                 )}
               </div>
+
+              {Number(form.monto) > 0 && (
+                <div style={{ display: "grid", gap: 6 }}>
+                  <span style={{ fontSize: ".72rem", fontWeight: 600, color: "var(--muted)", letterSpacing: ".04em" }}>
+                    ASÍ LO VERÁN COLEGIADOS Y PERITOS
+                  </span>
+                  <PrecioIva monto={Number(form.monto)} iva={form.iva} />
+                </div>
+              )}
             </div>
 
             {/* Modal footer */}
@@ -770,13 +777,8 @@ function PlanCard({
       </div>
 
       {/* Monto */}
-      <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "10px 0" }}>
-        <span className="font-montserrat" style={{ fontSize: "1.5rem", fontWeight: 800, color: "var(--fg)", letterSpacing: "-.02em" }}>
-          {new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(plan.monto)}
-        </span>
-        {plan.iva && (
-          <span style={{ fontSize: ".76rem", color: "var(--muted)", fontWeight: 500 }}>+ IVA</span>
-        )}
+      <div style={{ margin: "10px 0" }}>
+        <PrecioIva variant="compact" monto={plan.monto} iva={plan.iva} />
       </div>
 
       {/* Stats */}
