@@ -3,17 +3,17 @@ import { CICLO_REFRENDO } from "@/lib/peritosExcel"
 import { claveBase, SITUACION, type Expediente } from "@/lib/peritosData"
 
 /* Paleta institucional */
-const NAVY = "FF0D2060", NAVY2 = "FF1549B8", GOLD = "FFC89B2A", GOLD_SOFT = "FFFBF3DC"
-const OK = "FF1E7B4A", OK_BG = "FFE5F5EC", BAD = "FFB42318", BAD_BG = "FFFDECEA", WARN_BG = "FFFFF4DB"
-const LINE = "FFD9DEE8", ZEBRA = "FFF6F8FC", MUTED = "FF5A6B7D"
-const MONEY = '"$"#,##0.00'
+export const NAVY = "FF0D2060", NAVY2 = "FF1549B8", GOLD = "FFC89B2A", GOLD_SOFT = "FFFBF3DC"
+export const OK = "FF1E7B4A", OK_BG = "FFE5F5EC", BAD = "FFB42318", BAD_BG = "FFFDECEA", WARN_BG = "FFFFF4DB"
+export const LINE = "FFD9DEE8", ZEBRA = "FFF6F8FC", MUTED = "FF5A6B7D"
+export const MONEY = '"$"#,##0.00'
 
 type WS = ExcelJS.Worksheet
-const fill = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb } })
+export const fill = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb } })
 const thin = { style: "thin" as const, color: { argb: LINE } }
 const box: Partial<ExcelJS.Borders> = { top: thin, bottom: thin, left: thin, right: thin }
 
-function titulo(ws: WS, rango: string, texto: string, sub?: string) {
+export function titulo(ws: WS, rango: string, texto: string, sub?: string) {
   ws.mergeCells(rango)
   const c = ws.getCell(rango.split(":")[0])
   c.value = texto
@@ -34,7 +34,7 @@ function titulo(ws: WS, rango: string, texto: string, sub?: string) {
   }
 }
 
-function encabezado(row: ExcelJS.Row, desde = 1, hasta = row.cellCount) {
+export function encabezado(row: ExcelJS.Row, desde = 1, hasta = row.cellCount) {
   row.height = 22
   for (let i = desde; i <= hasta; i++) {
     const c = row.getCell(i)
@@ -45,7 +45,7 @@ function encabezado(row: ExcelJS.Row, desde = 1, hasta = row.cellCount) {
   }
 }
 
-function cuerpo(row: ExcelJS.Row, desde: number, hasta: number, zebra: boolean, money: number[] = []) {
+export function cuerpo(row: ExcelJS.Row, desde: number, hasta: number, zebra: boolean, money: number[] = []) {
   for (let i = desde; i <= hasta; i++) {
     const c = row.getCell(i)
     c.border = box
@@ -62,7 +62,7 @@ function situacionCelda(c: ExcelJS.Cell, pagado: boolean) {
   c.alignment = { horizontal: "center", vertical: "top" }
 }
 
-function totalFila(row: ExcelJS.Row, desde: number, hasta: number, money: number[]) {
+export function totalFila(row: ExcelJS.Row, desde: number, hasta: number, money: number[]) {
   for (let i = desde; i <= hasta; i++) {
     const c = row.getCell(i)
     c.font = { bold: true, color: { argb: NAVY } }

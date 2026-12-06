@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import {
   Landmark, TrendingUp, Wallet, Hourglass, Users, CalendarClock,
-  CreditCard, PieChart, Receipt, MessageCircle,
+  CreditCard, PieChart, Receipt, MessageCircle, ClipboardPen, CalendarDays,
 } from "lucide-react"
 import { TesHero, TesKpi, TesTile } from "@/components/tesoreria/TesUI"
 
@@ -86,6 +86,8 @@ export default async function TesoreronPage() {
       </div>
 
       <div className="tes-tiles">
+        <TesTile href="/tesorero/captura"          label="Captura de ingresos" desc="Registrar cantidades por lote"   icon={<ClipboardPen {...ico} />} />
+        <TesTile href="/tesorero/calendario"       label="Calendario"         desc="Cobros, vencimientos y eventos"   icon={<CalendarDays {...ico} />} />
         <TesTile href="/tesorero/pagos"            label="Registro de pagos"  desc="Tabla completa de pagos"          icon={<CreditCard {...ico} />} />
         <TesTile href="/tesorero/cobranza"         label="Cobranza pendiente" desc="Miembros con saldo abierto"       icon={<TrendingUp {...ico} />} />
         <TesTile href="/tesorero/cobranza-peritos" label="Cobranza peritos"   desc="Cursos y cuotas de peritos"       icon={<Wallet {...ico} />} />
