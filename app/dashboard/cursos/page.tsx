@@ -1,7 +1,8 @@
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import InscribirBtn from "./InscribirBtn"
-import { GraduationCap, Check, Clock, User, CalendarDays, BookOpen, Award } from "lucide-react"
+import Link from "next/link"
+import { GraduationCap, Check, Clock, User, CalendarDays, BookOpen, Award, Megaphone, ArrowRight } from "lucide-react"
 
 export const dynamic = "force-dynamic"
 
@@ -46,6 +47,14 @@ export default async function CursosPage() {
   })
 
   const inscritosIds = new Set(inscripciones.map(i => i.cursoId))
+  const pendientes = inscripciones.length
+    ? await prisma.avisoCurso.groupBy({
+        by: ["cursoId"],
+        where: { cursoId: { in: Array.from(inscritosIds) }, lecturas: { none: { usuarioId: userId } } },
+        _count: { _all: true },
+      })
+    : []
+  const avisosNuevos = new Map(pendientes.map(p => [p.cursoId, p._count._all]))
   const enCurso      = inscripciones.filter(i => i.estado !== "COMPLETADO")
   const completados  = inscripciones.filter(i => i.estado === "COMPLETADO")
 
@@ -79,7 +88,10 @@ export default async function CursosPage() {
                         <span className="subject-tag" style={{ background: `${color}22`, color, borderColor: `${color}44`, display: "inline-block", marginBottom: 5 }}>
                           {c.area || "General"}
                         </span>
-                        <div style={{ fontSize: ".9rem", fontWeight: 700, color: "#fff", lineHeight: 1.3, paddingRight: 8 }}>{c.titulo}</div>
+                        <Link href={`/dashboard/cursos/${c.id}`} className="lms-course-link" style={{ fontSize: ".9rem", fontWeight: 700, color: "#fff", lineHeight: 1.3, paddingRight: 8, display: "block" }}>{c.titulo}</Link>
+                        {avisosNuevos.get(c.id) ? (
+                          <Link href={`/dashboard/cursos/${c.id}?tab=avisos`} className="lms-aviso-badge"><Megaphone size={11} /> {avisosNuevos.get(c.id)} aviso{avisosNuevos.get(c.id)! > 1 ? "s" : ""} nuevo{avisosNuevos.get(c.id)! > 1 ? "s" : ""}</Link>
+                        ) : null}
                       </div>
                       <div style={{ width: 38, height: 38, borderRadius: 8, background: `${color}22`, border: `1px solid ${color}44`, display: "grid", placeItems: "center", flexShrink: 0 }}>
                         <GraduationCap size={18} strokeWidth={1.75} color={color} />
@@ -106,9 +118,10 @@ export default async function CursosPage() {
                       <CalendarDays size={12} strokeWidth={2} />
  Termina {new Date(c.fechaFin).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}
                     </span>
-                    <a href={`/dashboard/cursos/${i.curso.id}`} className="btn sm primary" style={{ fontSize: ".78rem", height: 30, padding: "0 12px" }}>
- Continuar →
-                    </a>
+                    <span style={{ display: "flex", gap: 6 }}>
+                      <Link href={`/dashboard/cursos/${i.curso.id}`} className="btn sm" style={{ fontSize: ".78rem", height: 30, padding: "0 12px" }}>Ver curso</Link>
+                      <Link href={`/dashboard/cursos/${i.curso.id}/aula`} className="btn sm primary" style={{ fontSize: ".78rem", height: 30, padding: "0 12px" }}>Continuar →</Link>
+                    </span>
                   </div>
                 </div>
               )
@@ -164,7 +177,7 @@ export default async function CursosPage() {
                           )}
                         </div>
                         <div style={{ fontSize: ".7rem", color: "rgba(255,255,255,.4)", fontFamily: "var(--f-mono)", marginBottom: 3 }}>{c.codigo}</div>
-                        <div style={{ fontSize: ".92rem", fontWeight: 700, color: "#fff", lineHeight: 1.3, paddingRight: 8 }}>{c.titulo}</div>
+                        <Link href={`/dashboard/cursos/${c.id}`} className="lms-course-link" style={{ fontSize: ".92rem", fontWeight: 700, color: "#fff", lineHeight: 1.3, paddingRight: 8, display: "block" }}>{c.titulo}</Link>
                       </div>
                       <div style={{ width: 40, height: 40, borderRadius: 9, background: `${color}22`, border: `1px solid ${color}44`, display: "grid", placeItems: "center", flexShrink: 0 }}>
                         <GraduationCap size={20} strokeWidth={1.75} color={color} />
@@ -211,10 +224,13 @@ export default async function CursosPage() {
                   <div className="lms-course-footer">
                     <div style={{ fontSize: ".88rem", fontWeight: 700 }}>{money(c.precio)}</div>
                     {yaInscrito
-                      ? <button className="btn sm" disabled style={{ opacity: .5, cursor: "default", height: 30, fontSize: ".78rem" }}>Ya inscrito</button>
-                      : lleno
-                        ? <button className="btn sm" disabled style={{ opacity: .5, cursor: "default", height: 30, fontSize: ".78rem" }}>Sin cupo</button>
-                        : <InscribirBtn cursoId={c.id} titulo={c.titulo} />
+                      ? <Link href={`/dashboard/cursos/${c.id}`} className="btn sm primary" style={{ height: 30, fontSize: ".78rem" }}>Ver curso <ArrowRight size={13} /></Link>
+                      : <span style={{ display: "flex", gap: 6 }}>
+                          <Link href={`/dashboard/cursos/${c.id}`} className="btn sm" style={{ height: 30, fontSize: ".78rem" }}>Detalles</Link>
+                          {lleno
+                            ? <button className="btn sm" disabled style={{ opacity: .5, cursor: "default", height: 30, fontSize: ".78rem" }}>Sin cupo</button>
+                            : <InscribirBtn cursoId={c.id} titulo={c.titulo} />}
+                        </span>
                     }
                   </div>
                 </div>
@@ -245,6 +261,7 @@ export default async function CursosPage() {
                     {i.calificacion && <span>· {i.calificacion.toFixed(1)} pts</span>}
                   </div>
                 </div>
+                <Link className="btn sm ghost" style={{ flexShrink: 0 }} href={`/dashboard/cursos/${i.curso.id}`}>Ver curso <ArrowRight size={13} /></Link>
                 {i.folio
                   ? <a className="btn sm" style={{ flexShrink: 0 }} href={`/api/constancias/${i.id}`} download><Award size={13} strokeWidth={2} /> Constancia</a>
                   : <span className="chip warn nodot" style={{ flexShrink: 0 }}>En emisión</span>}

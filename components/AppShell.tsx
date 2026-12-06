@@ -10,7 +10,7 @@ import {
  ChevronRight, ChevronDown, BarChart3, Bell,
  PanelLeftClose, PanelLeftOpen, FolderOpen, FileText, Building2, BookMarked, MessageCircle,
  Scale, FileUser, TrendingUp, PieChart, Receipt, Wallet, Award, ShieldCheck,
-  BookOpen,
+  BookOpen, ClipboardPen, CalendarDays,
 } from "lucide-react"
 import CimeLogo3D from "@/components/CimeLogo3D"
 
@@ -42,7 +42,7 @@ const BOTTOM_NAV_PERITO = [
 const BOTTOM_NAV_TESORERO = [
   { href: "/tesorero",           icon: <LayoutDashboard size={18} strokeWidth={1.75} />, label: "Panel" },
   { href: "/tesorero/pagos",     icon: <CreditCard      size={18} strokeWidth={1.75} />, label: "Pagos" },
-  { href: "/tesorero/cobranza",  icon: <TrendingUp      size={18} strokeWidth={1.75} />, label: "Cobranza" },
+  { href: "/tesorero/captura",   icon: <ClipboardPen    size={18} strokeWidth={1.75} />, label: "Captura" },
   { href: "/tesorero/reportes",  icon: <PieChart        size={18} strokeWidth={1.75} />, label: "Reportes" },
   { href: null,                  icon: <Menu            size={18} strokeWidth={1.75} />, label: "Más" },
 ]
@@ -120,6 +120,8 @@ const TITLES: Record<string, string> = {
   "/perito/documentos":      "Documentos Personales",
   "/perito/perfil":          "Mi Perfil",
   "/tesorero":                       "Panel del Tesorero",
+  "/tesorero/captura":               "Captura de Ingresos",
+  "/tesorero/calendario":            "Calendario Financiero",
   "/tesorero/pagos":                 "Gestión de Pagos",
   "/tesorero/cobranza":              "Cobranza",
   "/tesorero/cobranza-peritos":      "Cobranza de Peritos",
@@ -129,6 +131,7 @@ const TITLES: Record<string, string> = {
   "/tesorero/mensajes":              "Mensajes",
   "/tesorero/avisos":                "Avisos",
   "/perito/mis-pagos":               "Mis Pagos",
+  "/perito/planes":                  "Planes de pago",
   "/dashboard":              "Inicio",
   "/dashboard/cursos":       "Mis cursos",
   "/dashboard/calendario":   "Calendario",
@@ -251,6 +254,8 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
       group: "Tesorero",
       items: [
         { href: "/tesorero",           icon: <LayoutDashboard size={18} strokeWidth={1.75} />, label: "Dashboard" },
+        { href: "/tesorero/captura",   icon: <ClipboardPen    size={18} strokeWidth={1.75} />, label: "Captura de ingresos" },
+        { href: "/tesorero/calendario",icon: <CalendarDays    size={18} strokeWidth={1.75} />, label: "Calendario financiero" },
         { href: "/tesorero/pagos",     icon: <CreditCard      size={18} strokeWidth={1.75} />, label: "Gestión de Pagos" },
         { href: "/tesorero/cobranza",  icon: <TrendingUp      size={18} strokeWidth={1.75} />, label: "Cobranza" },
         { href: "/tesorero/reportes",  icon: <PieChart        size={18} strokeWidth={1.75} />, label: "Reportes" },
@@ -303,6 +308,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         { href: "/perito/expedientes",            icon: <FolderOpen size={18} strokeWidth={1.75} />, label: "Expedientes" },
         { href: "/perito/documentos",             icon: <BookMarked size={18} strokeWidth={1.75} />, label: "Documentos" },
         { href: "/perito/mis-pagos",              icon: <CreditCard size={18} strokeWidth={1.75} />, label: "Mis Pagos" },
+        { href: "/perito/planes",                 icon: <FileText   size={18} strokeWidth={1.75} />, label: "Planes de pago" },
       ],
     },
     {
@@ -316,6 +322,8 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
       group: "Panel Financiero",
       items: [
         { href: "/tesorero",                    icon: <LayoutDashboard size={18} strokeWidth={1.75} />, label: "Dashboard" },
+        { href: "/tesorero/captura",            icon: <ClipboardPen    size={18} strokeWidth={1.75} />, label: "Captura de ingresos" },
+        { href: "/tesorero/calendario",         icon: <CalendarDays    size={18} strokeWidth={1.75} />, label: "Calendario financiero" },
         { href: "/tesorero/pagos",              icon: <CreditCard      size={18} strokeWidth={1.75} />, label: "Gestión de Pagos" },
         { href: "/tesorero/cobranza",           icon: <TrendingUp      size={18} strokeWidth={1.75} />, label: "Cobranza" },
         { href: "/tesorero/cobranza-peritos",   icon: <Wallet          size={18} strokeWidth={1.75} />, label: "Cobranza Peritos" },

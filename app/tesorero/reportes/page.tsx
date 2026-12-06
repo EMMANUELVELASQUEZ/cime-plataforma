@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma"
 import { PieChart, Wallet, Hourglass, AlertTriangle, CalendarCheck } from "lucide-react"
 import { TesHero, TesKpi } from "@/components/tesoreria/TesUI"
+import CortePanel from "@/components/tesoreria/CortePanel"
+import { ymd } from "@/lib/tesoreria"
 
 export const dynamic = "force-dynamic"
 
@@ -69,7 +71,9 @@ export default async function ReportesTesoreronPage() {
         <TesKpi label="Recaudado este mes" value={fmt(mesActual.monto)}           sub={`${mesActual.count} transacción${mesActual.count !== 1 ? "es" : ""}`}         tone="gold" icon={<CalendarCheck size={17} strokeWidth={1.9} />} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 20, alignItems: "start" }}>
+      <CortePanel hoy={ymd(hoy)} />
+
+      <div className="tes-split" style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 20, alignItems: "start" }}>
         {/* Monthly bar chart */}
         <div className="card">
           <div style={{ padding: "16px 24px 8px", borderBottom: "1px solid var(--line)" }}>
