@@ -308,8 +308,8 @@ export default function LeccionViewer({
       <aside className={`viewer-nav ${sidebarOpen ? "open" : ""}`}>
         {/* Course info */}
         <div style={{ padding: "16px 16px 12px", borderBottom: "1px solid var(--line)", background: "var(--surface-2)" }}>
-          <Link href="/dashboard/cursos" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: ".76rem", color: "var(--muted)", marginBottom: 10 }}>
-            <ChevronLeft size={13} strokeWidth={2} /> Mis cursos
+          <Link href={`/dashboard/cursos/${curso.id}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: ".76rem", color: "var(--muted)", marginBottom: 10 }}>
+            <ChevronLeft size={13} strokeWidth={2} /> Inicio del curso
           </Link>
           <div style={{ fontSize: ".88rem", fontWeight: 700, color: "var(--fg)", lineHeight: 1.3, marginBottom: 10 }}>{curso.titulo}</div>
           <div style={{ marginBottom: 5 }}>
@@ -479,7 +479,7 @@ export default function LeccionViewer({
           <div style={{ padding: "60px 24px", textAlign: "center" }}>
             <BookOpen size={40} strokeWidth={1.25} style={{ color: "var(--muted)", margin: "0 auto 14px" }} />
             <p style={{ color: "var(--muted)" }}>Este curso aún no tiene contenido.</p>
-            <Link href="/dashboard/cursos" className="btn" style={{ marginTop: 16 }}>← Volver a mis cursos</Link>
+            <Link href={`/dashboard/cursos/${curso.id}`} className="btn" style={{ marginTop: 16 }}>← Volver al curso</Link>
           </div>
         )}
       </div>

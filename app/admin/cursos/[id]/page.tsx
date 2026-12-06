@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import CursoEditorClient from "./CursoEditorClient"
+import AvisosCursoAdmin from "./AvisosCursoAdmin"
 import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
 
@@ -20,10 +21,12 @@ export default async function AdminCursoEditorPage({ params }: { params: { id: s
         },
       },
       inscritos: true,
+      avisos: { orderBy: [{ fijado: "desc" }, { createdAt: "desc" }], include: { _count: { select: { lecturas: true } } } },
     },
   })
 
   if (!curso) notFound()
+  const inscritosActivos = curso.inscritos.filter(i => i.estado !== "BLOQUEADO").length
 
   return (
     <>
@@ -41,6 +44,16 @@ export default async function AdminCursoEditorPage({ params }: { params: { id: s
           {curso.estado.replace("_", " ")}
         </span>
       </div>
+
+      <AvisosCursoAdmin
+        cursoId={params.id}
+        inscritos={inscritosActivos}
+        avisos={curso.avisos.map(a => ({
+          id: a.id, tipo: a.tipo, titulo: a.titulo, mensaje: a.mensaje, plataforma: a.plataforma, enlace: a.enlace,
+          fechaReunion: a.fechaReunion?.toISOString() ?? null, duracionMin: a.duracionMin, idReunion: a.idReunion,
+          codigoAcceso: a.codigoAcceso, fijado: a.fijado, autor: a.autor, createdAt: a.createdAt.toISOString(), lecturas: a._count.lecturas,
+        }))}
+      />
 
       <CursoEditorClient curso={curso as any} cursoId={params.id} />
     </>
