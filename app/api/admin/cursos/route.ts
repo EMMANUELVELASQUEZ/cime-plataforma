@@ -9,7 +9,7 @@ async function requireAdmin() {
 
 export async function POST(req: Request) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
-  const { titulo, codigo, area, modalidad, horas, precio, cupo, fechaInicio, fechaFin, instructor, lugar } = await req.json()
+  const { titulo, codigo, area, modalidad, horas, precio, cupo, fechaInicio, fechaFin, instructor, lugar, tipo } = await req.json()
   if (!titulo || !codigo || !fechaInicio) return NextResponse.json({ error: "Faltan campos obligatorios" }, { status: 400 })
   try {
     const curso = await prisma.curso.create({
@@ -26,6 +26,7 @@ export async function POST(req: Request) {
         fechaFin: fechaFin ? new Date(fechaFin) : new Date(fechaInicio),
         instructor: instructor ?? "",
         estado: "ABIERTO",
+        tipo: tipo === "AULA" ? "AULA" : "AUTOGESTIONADO",
       },
     })
     return NextResponse.json(curso, { status: 201 })

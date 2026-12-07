@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation"
 import {
   ChevronRight, GraduationCap, User, Clock, MonitorPlay, MapPin, CalendarDays, Users, Layers, BookOpen, PlayCircle,
   CheckCircle2, Circle, Lock, Video, FileText, Image as ImageIcon, Link2, AlignLeft, Megaphone, AlertTriangle, Award,
-  Download, Pin, Radio, ExternalLink, Sparkles, FolderOpen, RotateCcw, Hourglass, Trophy,
+  Download, Pin, Radio, ExternalLink, Sparkles, FolderOpen, RotateCcw, Hourglass, Trophy, ClipboardList, FileCheck2,
 } from "lucide-react"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
@@ -11,6 +11,8 @@ import { temaCurso } from "@/lib/cursoTema"
 import { PLATAFORMAS, TIPOS_AVISO, fechaHora, type Plataforma, type TipoAviso } from "@/lib/avisosCurso"
 import InscribirBtn from "../InscribirBtn"
 import { MarcarAvisosLeidos, Copiar } from "./ClienteCurso"
+import { TrabajoClase, MisCalificaciones, CertificadoOficial, type PubAlumno } from "./AulaAlumno"
+import { TIPOS_PUBLICACION, enlacesDe } from "@/lib/aula"
 
 export const dynamic = "force-dynamic"
 
@@ -26,7 +28,15 @@ const TABS = [
   { id: "recursos", label: "Recursos", icon: FolderOpen },
   { id: "constancia", label: "Constancia", icon: Award },
 ] as const
-type Tab = (typeof TABS)[number]["id"]
+/** Cursos tipo «Aula virtual» (estilo Classroom). */
+const TABS_AULA = [
+  { id: "resumen", label: "Resumen", icon: Sparkles },
+  { id: "avisos", label: "Tablón", icon: Megaphone },
+  { id: "trabajo", label: "Trabajo de clase", icon: ClipboardList },
+  { id: "calificaciones", label: "Calificaciones", icon: FileCheck2 },
+  { id: "constancia", label: "Certificado", icon: Award },
+] as const
+type Tab = (typeof TABS)[number]["id"] | (typeof TABS_AULA)[number]["id"]
 
 const RECURSO: Record<string, { icon: React.ElementType; label: string }> = {
   VIDEO_LINK: { icon: Video, label: "Video" },
@@ -87,8 +97,27 @@ export default async function CursoHomePage({ params, searchParams }: { params: 
     : []
   const noLeidos = avisos.filter(a => !a.lecturas.length).length
 
-  const pedida = (TABS.find(t => t.id === searchParams.tab)?.id ?? "resumen") as Tab
-  const tab: Tab = !acceso && (pedida === "avisos" || pedida === "recursos" || pedida === "constancia") ? "resumen" : pedida
+  const esAula = curso.tipo === "AULA"
+  const tabsCurso: readonly { id: Tab; label: string; icon: React.ElementType }[] = esAula ? TABS_AULA : TABS
+  const pedida = (tabsCurso.find(t => t.id === searchParams.tab)?.id ?? "resumen") as Tab
+  const tab: Tab = !acceso && pedida !== "resumen" && pedida !== "contenido" ? "resumen" : pedida
+
+  const certificado = acceso && insc
+    ? await prisma.certificadoCurso.findUnique({ where: { inscripcionId: insc.id }, select: { nombre: true, bytes: true, tipo: true, nota: true, createdAt: true } })
+    : null
+  const pubs: PubAlumno[] = esAula && acceso
+    ? (await prisma.publicacionAula.findMany({
+        where: { cursoId: curso.id },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true, tipo: true, titulo: true, tema: true, puntos: true, fechaEntrega: true, createdAt: true, enlaces: true,
+          _count: { select: { archivos: true } },
+          entregas: { where: { usuarioId: userId }, select: { entregada: true, entregadaAt: true, calificacion: true, comentario: true } },
+        },
+      })).map(p => ({ ...p, nArchivos: p._count.archivos, nEnlaces: enlacesDe(p.enlaces).length, entrega: p.entregas[0] ?? null }))
+    : []
+  const evaluables = pubs.filter(p => TIPOS_PUBLICACION[p.tipo].evaluable)
+  const entregadas = evaluables.filter(p => p.entrega?.entregada).length
 
   // Avance
   const hechas = new Set(insc?.leccionesCompletadas.map(l => l.leccionId) ?? [])
@@ -96,7 +125,8 @@ export default async function CursoHomePage({ params, searchParams }: { params: 
   const totalRecursos = lecciones.reduce((s, l) => s + l.recursos.length, 0)
   const siguiente = lecciones.find(l => !hechas.has(l.id)) ?? null
   const pct = lecciones.length ? Math.round((lecciones.filter(l => hechas.has(l.id)).length / lecciones.length) * 100) : insc?.estado === "COMPLETADO" ? 100 : 0
-  const completado = insc?.estado === "COMPLETADO" || (lecciones.length > 0 && pct === 100)
+  const completado = insc?.estado === "COMPLETADO" || (!esAula && lecciones.length > 0 && pct === 100)
+  const avance = esAula ? (insc?.estado === "COMPLETADO" ? 100 : insc?.progreso ?? 0) : pct
   const tema = temaCurso(curso.area)
   const aula = (l?: string) => `/dashboard/cursos/${curso.id}/aula${l ? `?l=${l}` : ""}`
   const tabHref = (t: Tab) => (t === "resumen" ? "?" : `?tab=${t}`)
@@ -113,6 +143,7 @@ export default async function CursoHomePage({ params, searchParams }: { params: 
   const cta = !insc
     ? null
     : !acceso ? null
+    : esAula ? { href: "?tab=trabajo", label: evaluables.length - entregadas > 0 ? `Trabajo de clase · ${evaluables.length - entregadas} pendiente${evaluables.length - entregadas > 1 ? "s" : ""}` : "Ir al trabajo de clase", icon: ClipboardList }
     : completado ? { href: aula(), label: "Repasar el curso", icon: RotateCcw }
     : hechas.size === 0 ? { href: aula(siguiente?.id), label: "Comenzar curso", icon: PlayCircle }
     : { href: aula(siguiente?.id), label: `Continuar · Lección ${siguiente?.num ?? ""}`, icon: PlayCircle }
@@ -148,12 +179,20 @@ export default async function CursoHomePage({ params, searchParams }: { params: 
         </div>
         <aside className="cu-hero__side">
           {acceso ? <>
-            <Anillo pct={pct} color={tema.color} />
+            <Anillo pct={avance} color={tema.color} />
+            {esAula ? (
+              <dl>
+                <div><dt>Entregados</dt><dd>{entregadas}/{evaluables.length}</dd></div>
+                <div><dt>Materiales</dt><dd>{pubs.length - evaluables.length}</dd></div>
+                <div><dt>Horas</dt><dd>{curso.horas}</dd></div>
+              </dl>
+            ) : (
             <dl>
               <div><dt>Lecciones</dt><dd>{hechas.size}/{lecciones.length}</dd></div>
               <div><dt>Módulos</dt><dd>{curso.modulos.length}</dd></div>
               <div><dt>Horas</dt><dd>{curso.horas}</dd></div>
             </dl>
+            )}
           </> : <>
             <span className="cu-hero__price">{money(curso.precio)}</span>
             <span className="cu-hero__pl">Inversión</span>
@@ -193,7 +232,7 @@ export default async function CursoHomePage({ params, searchParams }: { params: 
 
       {/* Pestañas */}
       <nav className="cu-tabs" aria-label="Secciones del curso">
-        {TABS.filter(t => acceso || t.id === "resumen" || t.id === "contenido").map(t => (
+        {tabsCurso.filter(t => acceso || t.id === "resumen" || t.id === "contenido").map(t => (
           <Link key={t.id} href={tabHref(t.id)} scroll={false} className="cu-tab" aria-current={t.id === tab ? "page" : undefined}>
             <t.icon size={15} /> {t.label}
             {t.id === "avisos" && noLeidos > 0 && <em>{noLeidos}</em>}
@@ -210,7 +249,7 @@ export default async function CursoHomePage({ params, searchParams }: { params: 
               <p className="cu-text">{curso.descripcion || `Curso de ${curso.area || "formación general"} impartido por ${curso.instructor}, con ${curso.horas} horas de valor curricular para la actualización profesional de los colegiados del CIME Veracruz.`}</p>
             </section>
 
-            {curso.modulos.length > 0 && (
+            {!esAula && curso.modulos.length > 0 && (
               <section className="card cu-card">
                 <h2>Lo que vas a aprender</h2>
                 <ul className="cu-learn">
@@ -239,12 +278,14 @@ export default async function CursoHomePage({ params, searchParams }: { params: 
                 <div><dt><CalendarDays size={14} /> Inicio</dt><dd>{fecha(curso.fechaInicio)}</dd></div>
                 <div><dt><CalendarDays size={14} /> Término</dt><dd>{fecha(curso.fechaFin)}</dd></div>
                 <div><dt><Clock size={14} /> Duración</dt><dd>{curso.horas} horas</dd></div>
-                <div><dt><Layers size={14} /> Estructura</dt><dd>{curso.modulos.length} módulos · {lecciones.length} lecciones · {totalRecursos} recursos</dd></div>
+                {esAula
+                  ? <div><dt><Layers size={14} /> Formato</dt><dd>Aula virtual · clases en vivo, tareas y exámenes</dd></div>
+                  : <div><dt><Layers size={14} /> Estructura</dt><dd>{curso.modulos.length} módulos · {lecciones.length} lecciones · {totalRecursos} recursos</dd></div>}
                 <div><dt><Users size={14} /> Inscritos</dt><dd>{curso._count.inscritos} de {curso.cupo}</dd></div>
               </dl>
             </section>
 
-            {acceso && curso.modulos.length > 0 && (
+            {!esAula && acceso && curso.modulos.length > 0 && (
               <section className="card cu-card">
                 <h2>Tu avance por módulo</h2>
                 <div className="cu-mods">
@@ -344,8 +385,33 @@ export default async function CursoHomePage({ params, searchParams }: { params: 
         </section>
       )}
 
+      {/* ── Aula virtual ── */}
+      {tab === "trabajo" && acceso && <TrabajoClase cursoId={curso.id} pubs={pubs} />}
+      {tab === "calificaciones" && acceso && <MisCalificaciones cursoId={curso.id} pubs={pubs} />}
+
+      {/* ── Certificado subido por la coordinación (ambos formatos) ── */}
+      {tab === "constancia" && acceso && insc && certificado && <CertificadoOficial inscripcionId={insc.id} cert={certificado} />}
+
+      {/* ── Aula: aún sin certificado ── */}
+      {tab === "constancia" && acceso && insc && esAula && !certificado && (
+        <section className={`card cu-cert${completado ? " is-ok" : ""}`}>
+          <span className="cu-cert__ico">{completado ? <Trophy size={30} /> : <Hourglass size={30} />}</span>
+          <div className="cu-cert__body">
+            {completado ? <>
+              <h2>¡Curso concluido!</h2>
+              <p>La coordinación dio por concluido tu curso <b>{curso.titulo}</b> ({curso.horas} horas de valor curricular). Tu certificado se publicará aquí en cuanto esté listo.</p>
+            </> : <>
+              <h2>Tu certificado te espera</h2>
+              <p>Entrega tus tareas y exámenes. Cuando la coordinación concluya el curso, tu certificado aparecerá aquí para descargarlo.</p>
+              <div className="cu-cert__bar"><div className="lms-progress-track"><div className="lms-progress-fill" style={{ width: `${avance}%`, background: tema.color }} /></div><b>{entregadas}/{evaluables.length} entregados</b></div>
+              {cta && <Link className="btn lg navy" href={cta.href}><cta.icon size={16} /> {cta.label}</Link>}
+            </>}
+          </div>
+        </section>
+      )}
+
       {/* ── Constancia ── */}
-      {tab === "constancia" && acceso && insc && (
+      {tab === "constancia" && acceso && insc && !esAula && (
         <section className={`card cu-cert${completado ? " is-ok" : ""}`}>
           <span className="cu-cert__ico">{completado ? <Trophy size={30} /> : <Hourglass size={30} />}</span>
           <div className="cu-cert__body">

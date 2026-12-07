@@ -32,6 +32,8 @@ export default async function CursoViewerPage({
   })
 
   if (!curso) notFound()
+  // Los cursos tipo «Aula virtual» no tienen visor de lecciones: su contenido está en «Trabajo de clase»
+  if (curso.tipo === "AULA") redirect(`/dashboard/cursos/${params.id}?tab=trabajo`)
 
   const inscripcion = await prisma.inscripcionCurso.findUnique({
     where: { usuarioId_cursoId: { usuarioId: userId, cursoId: params.id } },

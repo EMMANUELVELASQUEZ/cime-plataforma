@@ -36,6 +36,17 @@ export default function NuevoCursoForm() {
               <button className="btn ghost sm" onClick={() => setOpen(false)}></button>
             </div>
             <form onSubmit={submit} style={{ display: "grid", gap: "1rem" }}>
+              <fieldset className="au-tipo">
+                <legend>Formato del curso</legend>
+                <label>
+                  <input type="radio" name="tipo" value="AUTOGESTIONADO" defaultChecked />
+                  <span><b>Autogestionado · estilo Cisco</b><small>Módulos y lecciones que cada participante avanza a su ritmo; constancia automática al terminar.</small></span>
+                </label>
+                <label>
+                  <input type="radio" name="tipo" value="AULA" />
+                  <span><b>Aula virtual · estilo Classroom</b><small>Clases en Meet con grabaciones, materiales, tareas, exámenes y calificaciones.</small></span>
+                </label>
+              </fieldset>
               <div className="grid g-2">
                 <div className="field">
                   <label>Título *</label>
