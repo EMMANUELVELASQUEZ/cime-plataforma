@@ -8,6 +8,14 @@ import {
 import AvisosCarousel from "@/components/AvisosCarousel"
 import CimeLogo3D from "@/components/CimeLogo3D"
 import Tilt3D from "@/components/Tilt3D"
+import HeroParallax from "@/components/HeroParallax"
+import CountUp from "@/components/CountUp"
+
+/** Chispas doradas del encabezado: posición, retraso, duración y tamaño fijos (sin aleatoriedad en el render). */
+const CHISPAS = [
+  [6, 0, 7, 3], [14, 2.6, 9, 2], [23, 5.1, 8, 3], [31, 1.2, 10, 2], [42, 3.9, 7.5, 2], [51, 6.3, 9.5, 3],
+  [58, .6, 8.5, 2], [66, 4.4, 7, 3], [73, 2.1, 10.5, 2], [79, 5.8, 8, 2], [86, 1.7, 9, 3], [93, 3.3, 7.8, 2],
+] as const
 
 export const dynamic = "force-dynamic"
 
@@ -102,11 +110,15 @@ export default async function DashboardPage() {
   return (
     <div className="hm">
       {/* ── Encabezado 3D: identidad, meta anual y logo CIME en pedestal ── */}
-      <header className="hx">
+      <HeroParallax className="hx">
         <div className="hx-bg" aria-hidden>
           <span className="hx-floor" />
           <span className="hx-glow a" />
           <span className="hx-glow b" />
+          {CHISPAS.map(([x, d, t, z], i) => (
+            <span key={i} className="hx-spark" style={{ left: `${x}%`, animationDelay: `${d}s`, animationDuration: `${t}s`, width: z, height: z }} />
+          ))}
+          <span className="hx-shine" />
         </div>
 
         <div className="hx-copy">
@@ -130,11 +142,11 @@ export default async function DashboardPage() {
                 <circle cx="36" cy="36" r="30" className="trk" />
                 <circle cx="36" cy="36" r="30" className="val" pathLength={100} strokeDasharray={`${pct} 100`} />
               </svg>
-              <b>{pct}<small>%</small></b>
+              <b><CountUp value={pct} duration={1200} /><small>%</small></b>
             </div>
             <div className="hx-goal__txt">
               <small>Actualización profesional {anio}</small>
-              <p><strong>{usuario.horas}</strong> de {usuario.horasMeta} horas</p>
+              <p><strong><CountUp value={usuario.horas} duration={1200} /></strong> de {usuario.horasMeta} horas</p>
               <span>{faltanH > 0 ? <>Te faltan <b>{faltanH} h</b> para tu meta</> : <>Meta anual cumplida</>}{usuario.vigencia && <> · Vigencia {usuario.vigencia}</>}</span>
             </div>
           </div>
@@ -146,7 +158,7 @@ export default async function DashboardPage() {
           <span className="hx-plinth" aria-hidden />
           <CimeLogo3D size={196} spin glow float shadow priority alt="Logotipo de CIME Veracruz" className="hx-logo" />
         </div>
-      </header>
+      </HeroParallax>
 
       {pagosPend.length > 0 && (
         <Link href="/dashboard/pagos" className="hm-alert">
@@ -158,11 +170,11 @@ export default async function DashboardPage() {
 
       {/* ── Resumen: fichas 3D, cada una lleva a su sección ────────────── */}
       <nav className="hx-stats" aria-label="Resumen de tu cuenta">
-        {resumen.map(s => (
+        {resumen.map((s, i) => (
           <Tilt3D key={s.href} className={`hx-tile ${s.tono}`}>
             <Link href={s.href} className="hx-tile__in">
               <span className="hx-tile__ico"><s.icon size={20} /></span>
-              <b>{s.n}</b>
+              <b aria-label={String(s.n)}><CountUp value={s.n} delay={200 + i * 90} /></b>
               <small>{s.label}</small>
               <span className="hx-tile__go">Abrir <ArrowRight size={13} /></span>
             </Link>
