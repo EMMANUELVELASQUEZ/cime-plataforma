@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
-import { Wallet, TrendingUp, PiggyBank, AlertTriangle, Users } from "lucide-react"
+import Link from "next/link"
+import { Wallet, TrendingUp, PiggyBank, AlertTriangle, Users, Sheet } from "lucide-react"
 import { TesHero, TesKpi } from "@/components/tesoreria/TesUI"
 import { cargarExpedientes } from "@/lib/peritosData"
 import ConcentradoPeritos from "./ConcentradoPeritos"
@@ -41,6 +42,12 @@ export default async function CobranzaPeritosPage() {
         figure={fmt(t.acumulado)}
         figureLabel="Inversión acumulada"
       />
+
+      <div className="page-head" style={{ justifyContent: "flex-end", marginTop: -8, marginBottom: 14 }}>
+        <div className="actions">
+          <Link href="/tesorero/hoja-peritos" className="btn gold"><Sheet size={15} /> Capturar en Hoja de Peritos</Link>
+        </div>
+      </div>
 
       <div className="tes-kpis">
         <TesKpi label="Inversión 2025" value={fmt(t.inv2025)} sub="Movimientos contabilizados" icon={<TrendingUp size={17} />} tone="info" />
