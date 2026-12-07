@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 
 /**
  * Contenedor del encabezado con paralaje: publica la posición del puntero
@@ -9,6 +9,18 @@ import { useRef } from "react"
 export default function HeroParallax({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLElement>(null)
   const frame = useRef(0)
+
+  // Ahorro de CPU: las animaciones infinitas se pausan fuera de pantalla o con la pestaña oculta.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let visible = true
+    const sync = () => { if (visible && !document.hidden) delete el.dataset.off; else el.dataset.off = "1" }
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync() })
+    io.observe(el)
+    document.addEventListener("visibilitychange", sync)
+    return () => { io.disconnect(); document.removeEventListener("visibilitychange", sync) }
+  }, [])
 
   const move = (e: React.PointerEvent<HTMLElement>) => {
     const el = ref.current

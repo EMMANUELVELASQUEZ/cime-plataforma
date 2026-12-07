@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, ChevronLeft, ChevronRight, Pin, CalendarDays } from "lucide-react"
 import type { AvisoItem } from "./AvisosGrid"
@@ -36,6 +36,20 @@ export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio", 
 }) {
   const [actual, setActual] = useState(0)
   const [pausa, setPausa] = useState(false)
+  // Fuera de pantalla o con la pestaña oculta: no avanza ni anima (ahorra CPU).
+  const [oculto, setOculto] = useState(false)
+  const raiz = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = raiz.current
+    if (!el) return
+    let visible = true
+    const sync = () => setOculto(!visible || document.hidden)
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync() })
+    io.observe(el)
+    document.addEventListener("visibilitychange", sync)
+    return () => { io.disconnect(); document.removeEventListener("visibilitychange", sync) }
+  }, [])
+  const detenido = pausa || oculto
   const total = avisos.length
 
   const ir = useCallback((i: number) => setActual((i + total) % total), [total])
@@ -46,7 +60,7 @@ export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio", 
   const a = avisos[actual]
 
   return (
-    <section className="ac" aria-roledescription="carrusel" aria-label={titulo}>
+    <section ref={raiz} className={`ac${oculto ? " is-off" : ""}`} aria-roledescription="carrusel" aria-label={titulo}>
       <div className="ac-h">
         <h2>{titulo}</h2>
         <span className="ac-count" aria-live="polite">{String(actual + 1).padStart(2, "0")}<i>/</i>{String(total).padStart(2, "0")}</span>
@@ -54,7 +68,7 @@ export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio", 
       </div>
 
       <div
-        className={`ac-stage${pausa ? " is-paused" : ""}`}
+        className={`ac-stage${detenido ? " is-paused" : ""}`}
         onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}
         onFocus={() => setPausa(true)} onBlur={() => setPausa(false)}
         onKeyDown={e => { if (e.key === "ArrowRight") sig(); if (e.key === "ArrowLeft") ant() }}
@@ -116,7 +130,7 @@ export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio", 
             >
               <span className="ac-tab__bar">
                 {i === actual && (
-                  <i key={`${av.id}-${actual}`} style={{ animationDuration: `${DURACION}ms`, animationPlayState: pausa ? "paused" : "running" }} onAnimationEnd={sig} />
+                  <i key={`${av.id}-${actual}`} style={{ animationDuration: `${DURACION}ms`, animationPlayState: detenido ? "paused" : "running" }} onAnimationEnd={sig} />
                 )}
               </span>
               <small><b />{av.tipo}</small>

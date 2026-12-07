@@ -3284,3 +3284,8 @@ a.au-item:hover { border-color: color-mix(in srgb, var(--t) 45%, var(--line)); b
   .hx-alert__txt small { display: none; }
   .hx-alert__go { margin-left: auto; padding: 7px 10px; }
 }
+
+/* ═══ Rendimiento: animaciones en pausa fuera de pantalla ═════════════ */
+.hx[data-off] *, .hx[data-off] *::before, .hx[data-off] *::after,
+.ac.is-off *, .ac.is-off *::before, .ac.is-off *::after { animation-play-state: paused !important; }
+.hx, .ac-stage { contain: layout paint; }
