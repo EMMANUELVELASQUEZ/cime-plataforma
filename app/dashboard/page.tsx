@@ -6,16 +6,9 @@ import {
   CheckCircle2, AlertCircle, BookOpen, Mail, MonitorPlay, Layers,
 } from "lucide-react"
 import AvisosCarousel from "@/components/AvisosCarousel"
-import CimeLogo3D from "@/components/CimeLogo3D"
 import Tilt3D from "@/components/Tilt3D"
-import HeroParallax from "@/components/HeroParallax"
-import CountUp from "@/components/CountUp"
+import { HeroInicio, FichasInicio, saludoActual, fechaHoy, type Ficha } from "@/components/inicio/Inicio3D"
 
-/** Chispas doradas del encabezado: posición, retraso, duración y tamaño fijos (sin aleatoriedad en el render). */
-const CHISPAS = [
-  [6, 0, 7, 3], [14, 2.6, 9, 2], [23, 5.1, 8, 3], [31, 1.2, 10, 2], [42, 3.9, 7.5, 2], [51, 6.3, 9.5, 3],
-  [58, .6, 8.5, 2], [66, 4.4, 7, 3], [73, 2.1, 10.5, 2], [79, 5.8, 8, 2], [86, 1.7, 9, 3], [93, 3.3, 7.8, 2],
-] as const
 
 export const dynamic = "force-dynamic"
 
@@ -93,72 +86,39 @@ export default async function DashboardPage() {
   const pagosPend = pagos.filter(p => ["PENDIENTE", "VENCIDO"].includes(p.estado.toUpperCase()))
   const est = ESTADO[usuario.estado] ?? ESTADO.VIGENTE
 
-  const ahora = new Date()
-  const hora = Number(new Intl.DateTimeFormat("es-MX", { hour: "numeric", hourCycle: "h23", timeZone: TZ }).format(ahora))
-  const saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches"
-  const anio = new Intl.DateTimeFormat("es-MX", { year: "numeric", timeZone: TZ }).format(ahora)
-  const hoy = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(ahora)
+  const saludo = saludoActual()
+  const anio = new Intl.DateTimeFormat("es-MX", { year: "numeric", timeZone: TZ }).format(new Date())
+  const hoy = fechaHoy()
   const nombre = usuario.nombre.split(" ").slice(0, 3).join(" ")
 
-  const resumen = [
-    { href: "/dashboard/cursos", icon: GraduationCap, n: enCurso.length, label: enCurso.length === 1 ? "Curso en progreso" : "Cursos en progreso", tono: "blue" },
-    { href: "/dashboard/constancias", icon: Award, n: completados.length, label: completados.length === 1 ? "Constancia obtenida" : "Constancias obtenidas", tono: "gold" },
-    { href: "/dashboard/calendario", icon: CalendarDays, n: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos", tono: "teal" },
-    { href: "/dashboard/pagos", icon: CreditCard, n: pagosPend.length, label: pagosPend.length === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend.length > 0 ? "warn" : "ok" },
+  const resumen: Ficha[] = [
+    { href: "/dashboard/cursos", icon: GraduationCap, valor: enCurso.length, label: enCurso.length === 1 ? "Curso en progreso" : "Cursos en progreso", tono: "blue" },
+    { href: "/dashboard/constancias", icon: Award, valor: completados.length, label: completados.length === 1 ? "Constancia obtenida" : "Constancias obtenidas", tono: "gold" },
+    { href: "/dashboard/calendario", icon: CalendarDays, valor: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos", tono: "teal" },
+    { href: "/dashboard/pagos", icon: CreditCard, valor: pagosPend.length, label: pagosPend.length === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend.length > 0 ? "warn" : "ok" },
   ]
 
   return (
     <div className="hm">
       {/* ── Encabezado 3D: identidad, meta anual y logo CIME en pedestal ── */}
-      <HeroParallax className="hx">
-        <div className="hx-bg" aria-hidden>
-          <span className="hx-floor" />
-          <span className="hx-glow a" />
-          <span className="hx-glow b" />
-          {CHISPAS.map(([x, d, t, z], i) => (
-            <span key={i} className="hx-spark" style={{ left: `${x}%`, animationDelay: `${d}s`, animationDuration: `${t}s`, width: z, height: z }} />
-          ))}
-          <span className="hx-shine" />
-        </div>
-
-        <div className="hx-copy">
-          <p className="hx-eyebrow"><span className="hx-live" />Portal del Colegiado · {hoy}</p>
-          <h1>{saludo},<br /><span>{nombre}</span></h1>
-          <ul className="hx-chips">
-            {usuario.numeroColegiado && <li className="gold hm-num">CIME-VER-{usuario.numeroColegiado}</li>}
-            <li className={`st ${est.tone}`}>{est.label}</li>
-            {usuario.especialidad && <li>{usuario.especialidad}</li>}
-            {usuario.ciudad && <li>{usuario.ciudad}</li>}
-          </ul>
-
-          <div className="hx-goal" aria-label={`Actualización profesional ${anio}: ${usuario.horas} de ${usuario.horasMeta} horas`}>
-            <div className="hx-ring" style={{ ["--p" as any]: pct }}>
-              <svg viewBox="0 0 72 72" aria-hidden>
-                <defs>
-                  <linearGradient id="hxRing" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#F5D77A" /><stop offset="1" stopColor="#C8952A" />
-                  </linearGradient>
-                </defs>
-                <circle cx="36" cy="36" r="30" className="trk" />
-                <circle cx="36" cy="36" r="30" className="val" pathLength={100} strokeDasharray={`${pct} 100`} />
-              </svg>
-              <b><CountUp value={pct} duration={1200} /><small>%</small></b>
-            </div>
-            <div className="hx-goal__txt">
-              <small>Actualización profesional {anio}</small>
-              <p><strong><CountUp value={usuario.horas} duration={1200} /></strong> de {usuario.horasMeta} horas</p>
-              <span>{faltanH > 0 ? <>Te faltan <b>{faltanH} h</b> para tu meta</> : <>Meta anual cumplida</>}{usuario.vigencia && <> · Vigencia {usuario.vigencia}</>}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="hx-stage">
-          <span className="hx-orbit o1" aria-hidden />
-          <span className="hx-orbit o2" aria-hidden />
-          <span className="hx-plinth" aria-hidden />
-          <CimeLogo3D size={196} spin glow float shadow priority alt="Logotipo de CIME Veracruz" className="hx-logo" />
-        </div>
-      </HeroParallax>
+      <HeroInicio
+        eyebrow={`Portal del Colegiado · ${hoy}`}
+        saludo={saludo}
+        nombre={nombre}
+        chips={[
+          ...(usuario.numeroColegiado ? [{ texto: `CIME-VER-${usuario.numeroColegiado}`, tipo: "gold" as const }] : []),
+          { texto: est.label, tipo: est.tone },
+          ...(usuario.especialidad ? [{ texto: usuario.especialidad }] : []),
+          ...(usuario.ciudad ? [{ texto: usuario.ciudad }] : []),
+        ]}
+        panel={{
+          etiqueta: `Actualización profesional ${anio}`,
+          valor: usuario.horas,
+          unidad: `de ${usuario.horasMeta} horas`,
+          anillo: pct,
+          nota: <>{faltanH > 0 ? <>Te faltan <b>{faltanH} h</b> para tu meta</> : <>Meta anual cumplida</>}{usuario.vigencia && <> · Vigencia {usuario.vigencia}</>}</>,
+        }}
+      />
 
       {pagosPend.length > 0 && (
         <Link href="/dashboard/pagos" className="hm-alert">
@@ -169,18 +129,7 @@ export default async function DashboardPage() {
       )}
 
       {/* ── Resumen: fichas 3D, cada una lleva a su sección ────────────── */}
-      <nav className="hx-stats" aria-label="Resumen de tu cuenta">
-        {resumen.map((s, i) => (
-          <Tilt3D key={s.href} className={`hx-tile ${s.tono}`}>
-            <Link href={s.href} className="hx-tile__in">
-              <span className="hx-tile__ico"><s.icon size={20} /></span>
-              <b aria-label={String(s.n)}><CountUp value={s.n} delay={200 + i * 90} /></b>
-              <small>{s.label}</small>
-              <span className="hx-tile__go">Abrir <ArrowRight size={13} /></span>
-            </Link>
-          </Tilt3D>
-        ))}
-      </nav>
+      <FichasInicio items={resumen} etiqueta="Resumen de tu cuenta" />
 
       <AvisosCarousel
         avisos={avisosCarousel.map(a => ({

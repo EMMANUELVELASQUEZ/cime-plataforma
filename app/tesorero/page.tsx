@@ -3,10 +3,11 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import {
-  Landmark, TrendingUp, Wallet, Hourglass, Users, CalendarClock,
+  TrendingUp, Wallet, Hourglass, Users, CalendarClock,
   CreditCard, PieChart, Receipt, MessageCircle, ClipboardPen, CalendarDays,
 } from "lucide-react"
-import { TesHero, TesKpi, TesTile } from "@/components/tesoreria/TesUI"
+import { TesTile } from "@/components/tesoreria/TesUI"
+import { HeroInicio, FichasInicio, saludoActual, fechaHoy } from "@/components/inicio/Inicio3D"
 
 export const dynamic = "force-dynamic"
 
@@ -60,30 +61,35 @@ export default async function TesoreronPage() {
  CANCELADO: "",
   }
 
-  const hour   = Number(new Intl.DateTimeFormat("es-MX", { hour: "numeric", hourCycle: "h23", timeZone: "America/Mexico_City" }).format(hoy))
-  const saludo = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"
   const nombre = (session.user?.name ?? "").split(" ").slice(0, 2).join(" ")
   const ico = { size: 17, strokeWidth: 1.9 } as const
 
   return (
     <>
-      <TesHero
-        eyebrow="Tesorería · CIME Veracruz"
-        title={`${saludo},`}
-        highlight={nombre || "Tesorería"}
-        sub={hoy.toLocaleDateString("es-MX", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "America/Mexico_City" })}
-        icon={<Landmark size={26} strokeWidth={1.6} />}
-        figure={fmt(ingresosMes._sum.monto ?? 0)}
-        figureLabel="Ingresos del mes"
+      <HeroInicio
+        eyebrow={`Tesorería · ${fechaHoy()}`}
+        saludo={saludoActual()}
+        nombre={nombre || "Tesorería"}
+        chips={[
+          { texto: "Contador · Tesorero", tipo: "gold" },
+          { texto: "CIME Veracruz" },
+          ...(pagosPendientes > 0 ? [{ texto: `${pagosPendientes} ${pagosPendientes === 1 ? "pago pendiente" : "pagos pendientes"}`, tipo: "warn" as const }] : [{ texto: "Cobranza al día", tipo: "ok" as const }]),
+        ]}
+        panel={{
+          etiqueta: `Ingresos de ${hoy.toLocaleDateString("es-MX", { month: "long", timeZone: "America/Mexico_City" })}`,
+          valor: fmt(ingresosMes._sum.monto ?? 0),
+          anillo: pctPagados,
+          nota: <><b>{pctPagados}%</b> de los pagos registrados ya está cobrado</>,
+        }}
       />
 
-      <div className="tes-kpis">
-        <TesKpi label="Ingresos del mes" value={fmt(ingresosMes._sum.monto ?? 0)} sub="Pagos confirmados" tone="ok" icon={<TrendingUp {...ico} />} />
-        <TesKpi label="Total recaudado" value={fmt(ingresoTotal._sum.monto ?? 0)} sub="Histórico acumulado" tone="gold" icon={<Wallet {...ico} />} />
-        <TesKpi label="Pagos pendientes" value={pagosPendientes} sub={`${pctPagados}% cobrado`} tone={pagosPendientes > 10 ? "bad" : "warn"} icon={<Hourglass {...ico} />} />
-        <TesKpi label="Miembros" value={totalColegiados + totalPeritos} sub={`${totalColegiados} colegiados · ${totalPeritos} peritos`} tone="info" icon={<Users {...ico} />} />
-        <TesKpi label="Por renovar" value={porVencer} sub="Vigencia próxima a vencer" tone={porVencer > 0 ? "warn" : "mute"} icon={<CalendarClock {...ico} />} />
-      </div>
+      <FichasInicio etiqueta="Resumen de tesorería" items={[
+        { href: "/tesorero/reportes", icon: TrendingUp, valor: fmt(ingresosMes._sum.monto ?? 0), label: "Ingresos del mes", nota: "Pagos confirmados", tono: "ok" },
+        { href: "/tesorero/reportes", icon: Wallet, valor: fmt(ingresoTotal._sum.monto ?? 0), label: "Total recaudado", nota: "Histórico acumulado", tono: "gold" },
+        { href: "/tesorero/cobranza", icon: Hourglass, valor: pagosPendientes, label: pagosPendientes === 1 ? "Pago pendiente" : "Pagos pendientes", nota: `${pctPagados}% cobrado`, tono: pagosPendientes > 10 ? "bad" : "warn" },
+        { href: "/tesorero/pagos", icon: Users, valor: totalColegiados + totalPeritos, label: "Miembros", nota: `${totalColegiados} colegiados · ${totalPeritos} peritos`, tono: "blue" },
+        { href: "/tesorero/cobranza", icon: CalendarClock, valor: porVencer, label: "Por renovar", nota: "Vigencia próxima a vencer", tono: porVencer > 0 ? "warn" : "teal" },
+      ]} />
 
       <div className="tes-tiles">
         <TesTile href="/tesorero/captura"          label="Captura de ingresos" desc="Registrar cantidades por lote"   icon={<ClipboardPen {...ico} />} />
