@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import {
   GraduationCap, Award, CreditCard, CalendarDays, ArrowRight, ChevronRight,
-  CheckCircle2, AlertCircle, BookOpen, Mail, MonitorPlay, Layers,
+  CheckCircle2, BookOpen, Mail, MonitorPlay, Layers,
 } from "lucide-react"
 import AvisosCarousel from "@/components/AvisosCarousel"
 import Tilt3D from "@/components/Tilt3D"
@@ -95,7 +95,7 @@ export default async function DashboardPage() {
     { href: "/dashboard/cursos", icon: GraduationCap, valor: enCurso.length, label: enCurso.length === 1 ? "Curso en progreso" : "Cursos en progreso", tono: "blue" },
     { href: "/dashboard/constancias", icon: Award, valor: completados.length, label: completados.length === 1 ? "Constancia obtenida" : "Constancias obtenidas", tono: "gold" },
     { href: "/dashboard/calendario", icon: CalendarDays, valor: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos", tono: "teal" },
-    { href: "/dashboard/pagos", icon: CreditCard, valor: pagosPend.length, label: pagosPend.length === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend.length > 0 ? "warn" : "ok" },
+    { href: "/dashboard/pagos", icon: CreditCard, valor: pagosPend.length, label: pagosPend.length === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend.length > 0 ? "warn" : "ok", atencion: pagosPend.length > 0 },
   ]
 
   return (
@@ -111,6 +111,12 @@ export default async function DashboardPage() {
           ...(usuario.especialidad ? [{ texto: usuario.especialidad }] : []),
           ...(usuario.ciudad ? [{ texto: usuario.ciudad }] : []),
         ]}
+        alerta={pagosPend.length > 0 ? {
+          titulo: pagosPend.length === 1 ? "Tienes un pago pendiente" : `Tienes ${pagosPend.length} pagos pendientes`,
+          detalle: "Mantén tu registro al corriente",
+          href: "/dashboard/pagos",
+          accion: "Ir a pagos",
+        } : undefined}
         panel={{
           etiqueta: `Actualización profesional ${anio}`,
           valor: usuario.horas,
@@ -119,14 +125,6 @@ export default async function DashboardPage() {
           nota: <>{faltanH > 0 ? <>Te faltan <b>{faltanH} h</b> para tu meta</> : <>Meta anual cumplida</>}{usuario.vigencia && <> · Vigencia {usuario.vigencia}</>}</>,
         }}
       />
-
-      {pagosPend.length > 0 && (
-        <Link href="/dashboard/pagos" className="hm-alert">
-          <AlertCircle size={18} />
-          <span><b>{pagosPend.length === 1 ? "Tienes un pago pendiente." : `Tienes ${pagosPend.length} pagos pendientes.`}</b> Consulta el detalle y mantén tu registro al corriente.</span>
-          <span className="hm-alert__go">Ir a pagos <ArrowRight size={14} /></span>
-        </Link>
-      )}
 
       {/* ── Resumen: fichas 3D, cada una lleva a su sección ────────────── */}
       {avisosCarousel.length > 0 ? (

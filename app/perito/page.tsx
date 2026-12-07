@@ -72,7 +72,7 @@ export default async function PeritoInicio() {
     { href: "/perito/mensajes", icon: MessageCircle, valor: mensajesNoLeidos, label: mensajesNoLeidos === 1 ? "Mensaje sin leer" : "Mensajes sin leer", tono: mensajesNoLeidos > 0 ? "bad" : "blue" },
     { href: "/perito/calendario", icon: Calendar, valor: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos", tono: "teal" },
     { href: "/perito/avisos", icon: Megaphone, valor: avisos.length, label: "Avisos recientes", tono: "gold" },
-    { href: "/perito/mis-pagos", icon: CreditCard, valor: pagosPend, label: pagosPend === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend > 0 ? "warn" : "ok" },
+    { href: "/perito/mis-pagos", icon: CreditCard, valor: pagosPend, label: pagosPend === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend > 0 ? "warn" : "ok", atencion: pagosPend > 0 },
   ]
 
   return (

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, AlertCircle } from "lucide-react"
 import CimeLogo3D from "@/components/CimeLogo3D"
 import Tilt3D from "@/components/Tilt3D"
 import HeroParallax from "@/components/HeroParallax"
@@ -43,8 +43,12 @@ export type PanelHero = {
   icono?: React.ReactNode
 }
 
-export function HeroInicio({ eyebrow, saludo, nombre, chips, panel }: {
+export type AlertaHero = { titulo: string; detalle?: string; href: string; accion: string }
+
+export function HeroInicio({ eyebrow, saludo, nombre, chips, panel, alerta }: {
   eyebrow: string; saludo: string; nombre: string; chips: Chip[]; panel?: PanelHero
+  /** Aviso importante dentro del encabezado (p. ej. pago pendiente). */
+  alerta?: AlertaHero
 }) {
   return (
     <HeroParallax className="hx">
@@ -99,6 +103,14 @@ export function HeroInicio({ eyebrow, saludo, nombre, chips, panel }: {
             </div>
           </div>
         )}
+
+        {alerta && (
+          <Link href={alerta.href} className="hx-alert">
+            <span className="hx-alert__ico"><AlertCircle size={18} /></span>
+            <span className="hx-alert__txt"><b>{alerta.titulo}</b>{alerta.detalle && <small>{alerta.detalle}</small>}</span>
+            <span className="hx-alert__go">{alerta.accion} <ArrowRight size={14} /></span>
+          </Link>
+        )}
       </div>
 
       <div className="hx-stage">
@@ -120,6 +132,8 @@ export type Ficha = {
   /** Línea secundaria opcional bajo la etiqueta. */
   nota?: string
   tono: Tono
+  /** Marca la ficha con un punto que late (requiere atención). */
+  atencion?: boolean
 }
 
 export function FichasInicio({ items, etiqueta = "Resumen", vertical = false, titulo }: {
@@ -132,9 +146,9 @@ export function FichasInicio({ items, etiqueta = "Resumen", vertical = false, ti
   const nav = (
     <nav className={`hx-stats${vertical ? " vert" : ""}`} aria-label={etiqueta} data-n={items.length}>
       {items.map((s, i) => (
-        <Tilt3D key={s.href + s.label} className={`hx-tile ${s.tono}`} max={vertical ? 4 : 7}>
+        <Tilt3D key={s.href + s.label} className={`hx-tile ${s.tono}${s.atencion ? " atn" : ""}`} max={vertical ? 4 : 7}>
           <Link href={s.href} className="hx-tile__in">
-            <span className="hx-tile__ico"><s.icon size={20} /></span>
+            <span className="hx-tile__ico"><s.icon size={20} />{s.atencion && <i className="hx-ping" aria-label="Requiere atención" />}</span>
             {vertical ? (
               <>
                 <span className="hx-tile__txt">
