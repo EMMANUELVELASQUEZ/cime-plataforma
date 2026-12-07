@@ -10,7 +10,7 @@ async function requireAdmin() {
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   try {
-    const { titulo, area, modalidad, horas, precio, cupo, fechaInicio, fechaFin, instructor, estado } = await req.json()
+    const { titulo, area, modalidad, horas, precio, cupo, fechaInicio, fechaFin, instructor, estado, tipo } = await req.json()
     const curso = await prisma.curso.update({
       where: { id: params.id },
       data: {
@@ -24,6 +24,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         ...(fechaFin && { fechaFin: new Date(fechaFin) }),
         ...(instructor !== undefined && { instructor }),
         ...(estado && { estado }),
+        ...((tipo === "AULA" || tipo === "AUTOGESTIONADO") && { tipo }),
       },
     })
     return NextResponse.json(curso)

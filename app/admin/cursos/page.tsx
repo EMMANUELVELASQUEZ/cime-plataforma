@@ -46,7 +46,7 @@ export default async function AdminCursosPage() {
                   <td className="mono" style={{ fontSize: ".78rem" }}>{c.codigo}</td>
                   <td>
                     <b style={{ fontSize: ".9rem" }}>{c.titulo}</b>
-                    <div className="muted" style={{ fontSize: ".78rem" }}>{c.instructor}</div>
+                    <div className="muted" style={{ fontSize: ".78rem" }}>{c.instructor} · <span style={{ color: c.tipo === "AULA" ? "#7C3AED" : "var(--brand)", fontWeight: 600 }}>{c.tipo === "AULA" ? "Aula virtual" : "Autogestionado"}</span></div>
                   </td>
                   <td style={{ fontSize: ".85rem" }}>{c.area || "—"}</td>
                   <td style={{ fontSize: ".85rem" }}>{c.modalidad}</td>
@@ -65,7 +65,7 @@ export default async function AdminCursosPage() {
                   </td>
                   <td><span className={`chip nodot ${ESTADO_CHIP[c.estado]}`}>{ESTADO_LABEL[c.estado]}</span></td>
                   <td style={{ textAlign: "right", display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                    <a href={`/admin/cursos/${c.id}`} className="btn sm">Contenido</a>
+                    <a href={`/admin/cursos/${c.id}`} className="btn sm">{c.tipo === "AULA" ? "Abrir aula" : "Contenido"}</a>
                     <DeleteCursoButton id={c.id} titulo={c.titulo} />
                   </td>
                 </tr>

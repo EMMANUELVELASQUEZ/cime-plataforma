@@ -40,6 +40,7 @@ model Usuario {
   evaluacionesPerito   EvaluacionPerito[]
   validacionesPerito   ValidacionPerito[]
   lecturasAvisoCurso   AvisoCursoLectura[]
+  entregasAula         EntregaAula[]
 
   @@index([rol, estado])
 }
@@ -86,13 +87,21 @@ model Curso {
   cupo        Int
   precio      Float
   estado      EstadoCurso @default(ABIERTO)
+  /// AUTOGESTIONADO = módulos y lecciones a su ritmo (estilo Cisco); AULA = clase con tareas y exámenes (estilo Classroom)
+  tipo        TipoCurso   @default(AUTOGESTIONADO)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  modulos   ModuloCurso[]
-  inscritos InscripcionCurso[]
-  pagos     Pago[]
-  avisos    AvisoCurso[]
+  modulos       ModuloCurso[]
+  inscritos     InscripcionCurso[]
+  pagos         Pago[]
+  avisos        AvisoCurso[]
+  publicaciones PublicacionAula[]
+}
+
+enum TipoCurso {
+  AUTOGESTIONADO
+  AULA
 }
 
 /// Aviso publicado por la administración para los inscritos de un curso
@@ -210,6 +219,7 @@ model InscripcionCurso {
   usuario              Usuario             @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   curso                Curso               @relation(fields: [cursoId], references: [id], onDelete: Cascade)
   leccionesCompletadas LeccionCompletada[]
+  certificado          CertificadoCurso?
 
   @@unique([usuarioId, cursoId])
   @@index([cursoId])
@@ -484,4 +494,96 @@ model CoordinadorPericia {
   coordinador String?
   estatus     String   @default("ASIGNADA")
   updatedAt   DateTime @updatedAt
+}
+
+// ─── Aula virtual (cursos tipo Classroom) ───────────────────────────────
+
+enum TipoPublicacion {
+  MATERIAL
+  GRABACION
+  TAREA
+  EXAMEN
+}
+
+/// Elemento del «Trabajo de clase»: material, grabación de sesión, tarea o examen.
+model PublicacionAula {
+  id            String          @id @default(cuid())
+  cursoId       String
+  tipo          TipoPublicacion
+  titulo        String
+  instrucciones String?
+  tema          String?
+  /// [{ titulo, url }]
+  enlaces       Json?
+  /// Solo EXAMEN: [{ id, texto, opciones: string[], correcta: number, puntos: number }]
+  preguntas     Json?
+  puntos        Int?
+  fechaEntrega  DateTime?
+  aceptaTardias Boolean         @default(true)
+  autor         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  curso         Curso           @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  archivos      ArchivoAula[]
+  entregas      EntregaAula[]
+
+  @@index([cursoId, createdAt])
+}
+
+/// Trabajo de un participante en una tarea o examen.
+model EntregaAula {
+  id            String          @id @default(cuid())
+  publicacionId String
+  usuarioId     String
+  texto         String?
+  /// [{ titulo, url }]
+  enlaces       Json?
+  /// Solo EXAMEN: { [preguntaId]: índice de opción }
+  respuestas    Json?
+  entregada     Boolean         @default(false)
+  entregadaAt   DateTime?
+  calificacion  Float?
+  comentario    String?
+  calificadaPor String?
+  calificadaAt  DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  publicacion   PublicacionAula @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
+  usuario       Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  archivos      ArchivoAula[]
+
+  @@unique([publicacionId, usuarioId])
+  @@index([usuarioId])
+}
+
+/// Archivo adjunto (material del instructor o trabajo del participante). Se guarda en la base de datos.
+model ArchivoAula {
+  id            String           @id @default(cuid())
+  nombre        String
+  tipo          String
+  bytes         Int
+  datos         Bytes
+  publicacionId String?
+  entregaId     String?
+  createdAt     DateTime         @default(now())
+  publicacion   PublicacionAula? @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
+  entrega       EntregaAula?     @relation(fields: [entregaId], references: [id], onDelete: Cascade)
+
+  @@index([publicacionId])
+  @@index([entregaId])
+}
+
+/// Certificado (Word o PDF) que la administración sube al concluir el curso de un participante.
+model CertificadoCurso {
+  id            String           @id @default(cuid())
+  inscripcionId String           @unique
+  nombre        String
+  tipo          String
+  bytes         Int
+  datos         Bytes
+  nota          String?
+  subidoPor     String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  inscripcion   InscripcionCurso @relation(fields: [inscripcionId], references: [id], onDelete: Cascade)
 }
