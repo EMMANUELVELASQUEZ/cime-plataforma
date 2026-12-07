@@ -3,21 +3,24 @@ import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import {
   GraduationCap, Award, CreditCard, CalendarDays, ArrowRight, ChevronRight,
-  CheckCircle2, AlertCircle, BookOpen, Mail,
+  CheckCircle2, AlertCircle, BookOpen, Mail, MonitorPlay, Layers,
 } from "lucide-react"
 import AvisosCarousel from "@/components/AvisosCarousel"
+import CimeLogo3D from "@/components/CimeLogo3D"
+import Tilt3D from "@/components/Tilt3D"
 
 export const dynamic = "force-dynamic"
 
 const TZ = "America/Mexico_City"
 
-/** Color discreto por área (solo un punto junto a la etiqueta). */
-function tonoArea(area: string) {
+/** Portada de la tarjeta de curso: degradado profundo por área. */
+function portadaArea(area: string): React.CSSProperties {
   const a = area.toLowerCase()
-  if (a.startsWith("ele")) return "var(--hm-blue)"
-  if (a.startsWith("mec")) return "var(--hm-violet)"
-  if (a.startsWith("sol") || a.startsWith("ren")) return "var(--hm-green)"
-  return "var(--muted-2)"
+  const [c1, c2] = a.startsWith("ele") ? ["#0B1D57", "#2259C9"]
+    : a.startsWith("mec") ? ["#22134F", "#5B3FB0"]
+    : a.startsWith("sol") || a.startsWith("ren") ? ["#06352E", "#138567"]
+    : ["#101F45", "#2C5A9A"]
+  return { ["--c1" as any]: c1, ["--c2" as any]: c2 }
 }
 const AREA_LABEL: Record<string, string> = { ELE: "Eléctrica", MEC: "Mecánica", SOL: "Solar y renovables" }
 const etiquetaArea = (a: string) => {
@@ -90,41 +93,58 @@ export default async function DashboardPage() {
   const nombre = usuario.nombre.split(" ").slice(0, 3).join(" ")
 
   const resumen = [
-    { href: "/dashboard/cursos", icon: GraduationCap, n: enCurso.length, label: enCurso.length === 1 ? "Curso en progreso" : "Cursos en progreso" },
-    { href: "/dashboard/constancias", icon: Award, n: completados.length, label: completados.length === 1 ? "Constancia obtenida" : "Constancias obtenidas" },
-    { href: "/dashboard/calendario", icon: CalendarDays, n: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos" },
-    { href: "/dashboard/pagos", icon: CreditCard, n: pagosPend.length, label: pagosPend.length === 1 ? "Pago pendiente" : "Pagos pendientes", alerta: pagosPend.length > 0 },
+    { href: "/dashboard/cursos", icon: GraduationCap, n: enCurso.length, label: enCurso.length === 1 ? "Curso en progreso" : "Cursos en progreso", tono: "blue" },
+    { href: "/dashboard/constancias", icon: Award, n: completados.length, label: completados.length === 1 ? "Constancia obtenida" : "Constancias obtenidas", tono: "gold" },
+    { href: "/dashboard/calendario", icon: CalendarDays, n: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos", tono: "teal" },
+    { href: "/dashboard/pagos", icon: CreditCard, n: pagosPend.length, label: pagosPend.length === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend.length > 0 ? "warn" : "ok" },
   ]
 
   return (
     <div className="hm">
-      {/* ── Encabezado: identidad + meta anual ─────────────────────────── */}
-      <header className="hm-hero">
-        <div className="hm-id">
-          <span className="hm-avatar" aria-hidden>{iniciales(usuario.nombre)}</span>
-          <div className="hm-id__txt">
-            <p className="hm-date">{hoy}</p>
-            <h1>{saludo}, {nombre}</h1>
-            <ul className="hm-meta">
-              {usuario.numeroColegiado && <li className="hm-num">CIME-VER-{usuario.numeroColegiado}</li>}
-              <li><span className={`hm-status ${est.tone}`}>{est.label}</span></li>
-              {usuario.especialidad && <li>{usuario.especialidad}</li>}
-              {usuario.ciudad && <li>{usuario.ciudad}</li>}
-            </ul>
+      {/* ── Encabezado 3D: identidad, meta anual y logo CIME en pedestal ── */}
+      <header className="hx">
+        <div className="hx-bg" aria-hidden>
+          <span className="hx-floor" />
+          <span className="hx-glow a" />
+          <span className="hx-glow b" />
+        </div>
+
+        <div className="hx-copy">
+          <p className="hx-eyebrow"><span className="hx-live" />Portal del Colegiado · {hoy}</p>
+          <h1>{saludo},<br /><span>{nombre}</span></h1>
+          <ul className="hx-chips">
+            {usuario.numeroColegiado && <li className="gold hm-num">CIME-VER-{usuario.numeroColegiado}</li>}
+            <li className={`st ${est.tone}`}>{est.label}</li>
+            {usuario.especialidad && <li>{usuario.especialidad}</li>}
+            {usuario.ciudad && <li>{usuario.ciudad}</li>}
+          </ul>
+
+          <div className="hx-goal" aria-label={`Actualización profesional ${anio}: ${usuario.horas} de ${usuario.horasMeta} horas`}>
+            <div className="hx-ring" style={{ ["--p" as any]: pct }}>
+              <svg viewBox="0 0 72 72" aria-hidden>
+                <defs>
+                  <linearGradient id="hxRing" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#F5D77A" /><stop offset="1" stopColor="#C8952A" />
+                  </linearGradient>
+                </defs>
+                <circle cx="36" cy="36" r="30" className="trk" />
+                <circle cx="36" cy="36" r="30" className="val" pathLength={100} strokeDasharray={`${pct} 100`} />
+              </svg>
+              <b>{pct}<small>%</small></b>
+            </div>
+            <div className="hx-goal__txt">
+              <small>Actualización profesional {anio}</small>
+              <p><strong>{usuario.horas}</strong> de {usuario.horasMeta} horas</p>
+              <span>{faltanH > 0 ? <>Te faltan <b>{faltanH} h</b> para tu meta</> : <>Meta anual cumplida</>}{usuario.vigencia && <> · Vigencia {usuario.vigencia}</>}</span>
+            </div>
           </div>
         </div>
 
-        <div className="hm-goal" aria-label={`Actualización profesional ${anio}: ${usuario.horas} de ${usuario.horasMeta} horas`}>
-          <div className="hm-goal__top">
-            <span>Actualización profesional {anio}</span>
-            <span className={pct >= 100 ? "ok" : ""}>{pct}%</span>
-          </div>
-          <p className="hm-goal__num"><strong>{usuario.horas}</strong> de {usuario.horasMeta} horas</p>
-          <div className={`hm-bar${pct >= 100 ? " done" : ""}`}><i style={{ width: `${pct}%` }} /></div>
-          <p className="hm-goal__foot">
-            {faltanH > 0 ? <>Te faltan <b>{faltanH} h</b> para tu meta</> : <>Cumpliste tu meta anual</>}
-            {usuario.vigencia && <> · Vigencia {usuario.vigencia}</>}
-          </p>
+        <div className="hx-stage">
+          <span className="hx-orbit o1" aria-hidden />
+          <span className="hx-orbit o2" aria-hidden />
+          <span className="hx-plinth" aria-hidden />
+          <CimeLogo3D size={196} spin glow float shadow priority alt="Logotipo de CIME Veracruz" className="hx-logo" />
         </div>
       </header>
 
@@ -136,14 +156,17 @@ export default async function DashboardPage() {
         </Link>
       )}
 
-      {/* ── Resumen: cada cifra lleva a su sección ─────────────────────── */}
-      <nav className="hm-stats" aria-label="Resumen de tu cuenta">
+      {/* ── Resumen: fichas 3D, cada una lleva a su sección ────────────── */}
+      <nav className="hx-stats" aria-label="Resumen de tu cuenta">
         {resumen.map(s => (
-          <Link key={s.href} href={s.href} className={`hm-stat${s.alerta ? " warn" : ""}`}>
-            <span className="hm-stat__ico"><s.icon size={18} /></span>
-            <span className="hm-stat__txt"><b>{s.n}</b><small>{s.label}</small></span>
-            <ChevronRight size={16} className="hm-stat__go" />
-          </Link>
+          <Tilt3D key={s.href} className={`hx-tile ${s.tono}`}>
+            <Link href={s.href} className="hx-tile__in">
+              <span className="hx-tile__ico"><s.icon size={20} /></span>
+              <b>{s.n}</b>
+              <small>{s.label}</small>
+              <span className="hx-tile__go">Abrir <ArrowRight size={13} /></span>
+            </Link>
+          </Tilt3D>
         ))}
       </nav>
 
@@ -170,24 +193,30 @@ export default async function DashboardPage() {
                   const mods = c.modulos.length
                   const fin = new Date(c.fechaFin).toLocaleDateString("es-MX", { month: "short", year: "numeric", timeZone: TZ }).replace(".", "")
                   return (
-                    <Link key={insc.id} href={`/dashboard/cursos/${c.id}`} className="hm-course">
-                      <div className="hm-course__top">
-                        <span className="hm-tag"><i style={{ background: tonoArea(c.area) }} />{etiquetaArea(c.area)}</span>
-                        <span className="hm-fmt">{c.tipo === "AULA" ? "Aula virtual" : "Autogestionado"}</span>
-                      </div>
-                      <h3>{c.titulo}</h3>
-                      <p className="hm-course__meta">
-                        {c.instructor} · {c.horas} h{c.tipo !== "AULA" && mods > 0 ? ` · ${mods} ${mods === 1 ? "módulo" : "módulos"}` : ""}
-                      </p>
-                      <div className="hm-course__prog">
-                        <div className={`hm-bar sm${p >= 100 ? " done" : ""}`}><i style={{ width: `${p}%` }} /></div>
-                        <span>{p}%</span>
-                      </div>
-                      <div className="hm-course__foot">
-                        <span>Termina en {fin}</span>
-                        <span className="hm-go">{p > 0 ? "Continuar" : "Empezar"} <ArrowRight size={14} /></span>
-                      </div>
-                    </Link>
+                    <Tilt3D key={insc.id} className="hx-course" max={5}>
+                      <Link href={`/dashboard/cursos/${c.id}`}>
+                        <div className="hx-course__cover" style={portadaArea(c.area)}>
+                          <span className="hx-course__grid" aria-hidden />
+                          <span className="hx-course__art" aria-hidden>{c.tipo === "AULA" ? <MonitorPlay size={64} strokeWidth={1.2} /> : <Layers size={64} strokeWidth={1.2} />}</span>
+                          <span className="hx-pill">{etiquetaArea(c.area)}</span>
+                          <span className="hx-pill ghost">{c.tipo === "AULA" ? "Aula virtual" : "Autogestionado"}</span>
+                        </div>
+                        <div className="hx-course__body">
+                          <h3>{c.titulo}</h3>
+                          <p className="hm-course__meta">
+                            {c.instructor} · {c.horas} h{c.tipo !== "AULA" && mods > 0 ? ` · ${mods} ${mods === 1 ? "módulo" : "módulos"}` : ""}
+                          </p>
+                          <div className="hm-course__prog">
+                            <div className={`hm-bar sm${p >= 100 ? " done" : ""}`}><i style={{ width: `${p}%` }} /></div>
+                            <span>{p}%</span>
+                          </div>
+                          <div className="hm-course__foot">
+                            <span>Termina en {fin}</span>
+                            <span className="hm-go">{p > 0 ? "Continuar" : "Empezar"} <ArrowRight size={14} /></span>
+                          </div>
+                        </div>
+                      </Link>
+                    </Tilt3D>
                   )
                 })}
               </div>
