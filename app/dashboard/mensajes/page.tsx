@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import MensajeContenido from "@/components/MensajeContenido"
 import { Send } from "lucide-react"
 
 interface Mensaje {
@@ -139,7 +140,7 @@ export default function ColegiadoMensajesPage() {
                         border: isMine ? "none" : "1px solid var(--line)",
                       }}
                     >
-                      {conEnlaces(m.contenido, isMine)}
+                      <MensajeContenido contenido={m.contenido} propio={isMine} onCambio={fetchMensajes} />
                     </div>
                     <div
                       style={{
@@ -219,14 +220,5 @@ export default function ColegiadoMensajesPage() {
         </div>
       </div>
     </div>
-  )
-}
-
-/** Convierte las URL https del mensaje en enlaces (avisos de curso con Zoom/Meet). */
-function conEnlaces(texto: string, propio: boolean) {
-  return texto.split(/(https:\/\/[^\s]+)/g).map((parte, i) =>
-    /^https:\/\//.test(parte)
-      ? <a key={i} href={parte} target="_blank" rel="noopener noreferrer" style={{ color: propio ? "#fff" : "var(--brand)", fontWeight: 600, textDecoration: "underline", wordBreak: "break-all" }}>{parte}</a>
-      : parte
   )
 }
