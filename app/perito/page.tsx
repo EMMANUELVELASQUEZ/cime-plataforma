@@ -3,12 +3,14 @@ import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import {
  Calendar, Megaphone, MessageCircle, FileUser, FolderOpen,
- BookMarked, ChevronRight, MapPin, Shield, ArrowRight, Bell, Award,
+ BookMarked, ChevronRight, ArrowRight, Bell, Award, CreditCard,
 } from "lucide-react"
 import AvisosCarousel from "@/components/AvisosCarousel"
-import CimeLogo3D from "@/components/CimeLogo3D"
+import { HeroInicio, FichasInicio, saludoActual, fechaHoy, type Ficha } from "@/components/inicio/Inicio3D"
 
 export const dynamic = "force-dynamic"
+
+const TONO_ESTADO: Record<string, "ok" | "warn" | "bad"> = { VIGENTE: "ok", POR_RENOVAR: "warn", SUSPENDIDO: "bad" }
 
 const ESTC: Record<string, { label: string; bg: string; text: string }> = {
  VIGENTE:     { label: "Vigente",     bg: "rgba(16,185,129,.15)", text: "#34D399" },
@@ -20,16 +22,11 @@ const AVISO_DOT: Record<string, string> = {
  Urgente: "#EF4444", Importante: "#F59E0B", Informativo: "#3B82F6", Convocatoria: "#10B981",
 }
 
-function initials(name: string) {
-  return name.replace(/^(Ing\.|Lic\.|Dr\.|Mtro\.|Mtra\.)\s*/i, "")
-    .split(/\s+/).slice(0, 2).map(w => w[0] ?? "").join("").toUpperCase()
-}
-
 export default async function PeritoInicio() {
   const session = await auth()
   const userId  = (session?.user as any)?.id
 
-  const [usuario, eventos, avisos, mensajesNoLeidos, directorio, avisosCarousel] = await Promise.all([
+  const [usuario, eventos, avisos, mensajesNoLeidos, directorio, avisosCarousel, pagosPend] = await Promise.all([
     prisma.usuario.findUnique({
       where: { id: userId },
       select: {
@@ -55,13 +52,12 @@ export default async function PeritoInicio() {
       orderBy: [{ fijado: "desc" }, { createdAt: "desc" }],
       take: 8,
     }),
+    prisma.pago.count({ where: { usuarioId: userId, estado: { in: ["PENDIENTE", "pendiente", "VENCIDO", "vencido"] } } }),
   ])
 
   if (!usuario) return null
 
-  const est = ESTC[usuario.estado] ?? ESTC.VIGENTE
-  const hour = Number(new Intl.DateTimeFormat("es-MX", { hour: "numeric", hourCycle: "h23", timeZone: "America/Mexico_City" }).format(new Date()))
-  const saludo = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"
+  const est = { ...(ESTC[usuario.estado] ?? ESTC.VIGENTE), tone: TONO_ESTADO[usuario.estado] ?? "ok" }
 
   const EV_COLOR: Record<string, { bg: string; text: string }> = {
  Asamblea:    { bg: "#EEF2FF", text: "#4F46E5" },
@@ -72,140 +68,47 @@ export default async function PeritoInicio() {
   }
   const evColor = (t: string) => EV_COLOR[t] ?? { bg: "#DBEAFE", text: "#1D4ED8" }
 
+  const fichas: Ficha[] = [
+    { href: "/perito/mensajes", icon: MessageCircle, valor: mensajesNoLeidos, label: mensajesNoLeidos === 1 ? "Mensaje sin leer" : "Mensajes sin leer", tono: mensajesNoLeidos > 0 ? "bad" : "blue" },
+    { href: "/perito/calendario", icon: Calendar, valor: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos", tono: "teal" },
+    { href: "/perito/avisos", icon: Megaphone, valor: avisos.length, label: "Avisos recientes", tono: "gold" },
+    { href: "/perito/mis-pagos", icon: CreditCard, valor: pagosPend, label: pagosPend === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend > 0 ? "warn" : "ok", atencion: pagosPend > 0 },
+  ]
+
   return (
     <>
-      {/* Banner  */}
-      <div style={{
-        position: "relative", borderRadius: 16, overflow: "hidden",
-        background: "linear-gradient(120deg, #0D2060 0%, #1549B8 60%, #1A5ED4 100%)",
-        display: "flex", boxShadow: "0 4px 24px rgba(0,0,0,.18)",
-      }}>
-        <div style={{
-          position: "absolute", left: 0, top: 0, bottom: 0, width: 5, zIndex: 2,
-          background: "linear-gradient(180deg, #DBAB3A 0%, #F0D060 50%, #DBAB3A 100%)",
-        }} />
-        <div style={{
-          position: "absolute", inset: 0, pointerEvents: "none",
-          backgroundImage: "linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px)",
-          backgroundSize: "32px 32px",
-        }} />
-
-        <div style={{
-          position: "relative", zIndex: 1, flex: 1, minWidth: 0,
-          display: "flex", alignItems: "center", gap: 18,
-          padding: "26px 24px 26px 32px",
-        }}>
-          <div style={{
-            width: 72, height: 72, flexShrink: 0, borderRadius: "50%",
-            border: "3px solid #E8C060",
-            boxShadow: "0 0 0 4px rgba(232,192,96,.15), 0 4px 16px rgba(0,0,0,.3)",
-            background: "linear-gradient(135deg, #1240A0 0%, #0D2060 100%)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontFamily: "var(--font-montserrat), Montserrat, system-ui",
-            fontSize: "1.5rem", fontWeight: 800, color: "#E8C060",
-          }}>
-            {initials(usuario.nombre)}
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginBottom: 8 }}>
-              {usuario.numeroPerito && (
-                <span style={{
-                  fontFamily: "var(--f-mono)", fontSize: ".63rem", color: "#E8C060",
-                  letterSpacing: ".07em", background: "rgba(232,192,96,.12)",
-                  border: "1px solid rgba(232,192,96,.28)", padding: "2px 8px", borderRadius: 4,
-                }}>
- CIME-PER-{usuario.numeroPerito}
-                </span>
-              )}
-              <span style={{
-                fontFamily: "var(--f-data)", fontSize: ".6rem", fontWeight: 700,
-                letterSpacing: ".08em", textTransform: "uppercase",
-                padding: "2px 8px", borderRadius: 4,
-                background: "rgba(16,185,129,.18)", color: "#34D399",
-              }}>
- PERITO
-              </span>
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 4,
-                fontFamily: "var(--f-data)", fontSize: ".62rem", fontWeight: 700,
-                letterSpacing: ".06em", textTransform: "uppercase",
-                padding: "2px 8px", borderRadius: 99,
-                background: est.bg, color: est.text,
-              }}>
-                <span style={{ width: 5, height: 5, borderRadius: "50%", background: est.text, flexShrink: 0 }} />
-                {est.label}
-              </span>
-            </div>
-            <h1 style={{
-              fontSize: "clamp(1.05rem,2vw,1.5rem)", fontWeight: 700,
-              color: "#FFFFFF", lineHeight: 1.2, letterSpacing: "-.01em", margin: "0 0 7px",
-              fontFamily: "var(--font-montserrat), Montserrat, system-ui",
-            }}>
-              {saludo},{" "}
-              <span style={{ color: "#E8C060" }}>
-                {usuario.nombre.split(" ").slice(0, 2).join(" ")}
-              </span>
-            </h1>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "3px 14px" }}>
-              {usuario.especialidad && (
-                <span style={{ fontFamily: "var(--f-data)", fontSize: ".7rem", color: "rgba(255,255,255,.6)", display: "flex", alignItems: "center", gap: 5 }}>
-                  <Shield size={10} strokeWidth={2} style={{ color: "rgba(232,192,96,.55)" }} />
-                  {usuario.especialidad}
-                </span>
-              )}
-              {usuario.ciudad && (
-                <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: "var(--f-data)", fontSize: ".68rem", color: "rgba(255,255,255,.4)" }}>
-                  <MapPin size={10} strokeWidth={2} /> {usuario.ciudad}
-                </span>
-              )}
-              {usuario.vigencia && (
-                <span style={{ fontFamily: "var(--f-data)", fontSize: ".67rem", color: "rgba(255,255,255,.35)" }}>
- Vigencia {usuario.vigencia}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div style={{
-          position: "relative", zIndex: 1, flexShrink: 0,
-          display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center",
-          gap: 10, padding: "20px 28px 20px 24px",
-          borderLeft: "1px solid rgba(255,255,255,.1)", minWidth: 180,
-        }}>
-          <CimeLogo3D size={118} spin glow alt="CIME Veracruz" />
-          <div style={{ width: "100%", height: 1, background: "rgba(255,255,255,.1)" }} />
-          <div style={{ textAlign: "right", display: "flex", flexDirection: "column", gap: 6 }}>
-            <div>
-              <div style={{ fontFamily: "var(--f-data)", fontSize: ".58rem", color: "rgba(255,255,255,.35)", letterSpacing: ".05em", textTransform: "uppercase", marginBottom: 3 }}>Estatus</div>
-              <div style={{
-                display: "inline-flex", alignItems: "center", gap: 5,
-                fontFamily: "var(--f-data)", fontSize: ".7rem", fontWeight: 800,
-                letterSpacing: ".06em", textTransform: "uppercase",
-                padding: "4px 10px", borderRadius: 99,
-                background: est.bg, color: est.text,
-              }}>
-                <span style={{ width: 5, height: 5, borderRadius: "50%", background: est.text }} />
-                {est.label}
-              </div>
-            </div>
-            {usuario.vigencia && (
-              <div>
-                <div style={{ fontFamily: "var(--f-data)", fontSize: ".58rem", color: "rgba(255,255,255,.35)", letterSpacing: ".05em", textTransform: "uppercase", marginBottom: 3 }}>Vigencia</div>
-                <div style={{ fontFamily: "var(--font-montserrat), Montserrat", fontSize: "1.1rem", fontWeight: 800, color: "#E8C060", lineHeight: 1 }}>
-                  {usuario.vigencia}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <HeroInicio
+        eyebrow={`Portal del Perito · ${fechaHoy()}`}
+        saludo={saludoActual()}
+        nombre={usuario.nombre.split(" ").slice(0, 3).join(" ")}
+        chips={[
+          ...(usuario.numeroPerito ? [{ texto: `CIME-PER-${usuario.numeroPerito}`, tipo: "gold" as const }] : []),
+          { texto: "Perito", tipo: "mono" as const },
+          { texto: est.label, tipo: est.tone },
+          ...(usuario.especialidad ? [{ texto: usuario.especialidad }] : []),
+          ...(usuario.ciudad ? [{ texto: usuario.ciudad }] : []),
+        ]}
+        panel={{
+          etiqueta: "Vigencia del registro",
+          valor: usuario.vigencia ?? "Sin registrar",
+          icono: <Award size={28} strokeWidth={1.8} />,
+          nota: <>Estatus: <b>{est.label}</b>{usuario.cedula ? <> · Cédula {usuario.cedula}</> : null}</>,
+        }}
+      />
 
       {/* Carousel de avisos  */}
-      <AvisosCarousel
-        avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
-        titulo="Avisos del Colegio"
-      />
+      {avisosCarousel.length > 0 ? (
+        <div className="hx-split">
+          <FichasInicio etiqueta="Resumen de tu cuenta" items={fichas} vertical titulo="Tu resumen" />
+          <AvisosCarousel
+            avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
+            titulo="Avisos del Colegio"
+            href="/perito/avisos"
+          />
+        </div>
+      ) : (
+        <FichasInicio etiqueta="Resumen de tu cuenta" items={fichas} />
+      )}
 
       {/* Grid principal  */}
       <div className="grid grid-cols-1 lg:grid-cols-12" style={{ gap: 24, alignItems: "start" }}>

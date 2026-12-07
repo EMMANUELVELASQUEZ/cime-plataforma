@@ -3,13 +3,11 @@ import { prisma }  from "@/lib/prisma"
 import Link        from "next/link"
 import AvisosCarousel from "@/components/AvisosCarousel"
 import {
- Users, CheckCircle2, AlertTriangle, XCircle,
- GraduationCap, CreditCard, MessageCircle, Bell,
- Plus, UserCog, BookOpen, Calendar, Megaphone,
- FileText, ChevronRight, TrendingUp, Shield,
- UserPlus, ArrowRight, Clock, MapPin,
+  Users, AlertTriangle, GraduationCap, CreditCard, MessageCircle, Bell,
+  UserCog, BookOpen, Calendar, Megaphone, FileText, ChevronRight,
+  TrendingUp, Shield, UserPlus, ArrowRight, Clock,
 } from "lucide-react"
-import CimeLogo3D from "@/components/CimeLogo3D"
+import { HeroInicio, FichasInicio, saludoActual, fechaHoy, type Ficha } from "@/components/inicio/Inicio3D"
 
 export const dynamic = "force-dynamic"
 
@@ -109,224 +107,55 @@ export default async function AdminDashboard() {
   const porRenovarP     = cuenta("PERITO", "POR_RENOVAR")
 
   const nombre   = adminUser?.nombre ?? session?.user?.name ?? "Administración"
-  const hour     = Number(new Intl.DateTimeFormat("es-MX", { hour: "numeric", hourCycle: "h23", timeZone: "America/Mexico_City" }).format(new Date()))
-  const saludo   = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"
-  const hoy      = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Mexico_City" })
+  const saludo   = saludoActual()
 
   const pagosPendCount = pagosPendientesData._count
   const pagosPendMonto = pagosPendientesData._sum.monto ?? 0
 
   const pct = (a: number, b: number) => b > 0 ? Math.round(a / b * 100) : 0
 
+  const fichas: Ficha[] = [
+    { href: "/admin/colegiados", icon: Users, valor: totalColegiados, label: "Colegiados", nota: `${vigentesC} vigentes · ${pct(vigentesC, totalColegiados)}%`, tono: "blue" },
+    { href: "/admin/peritos", icon: Shield, valor: totalPeritos, label: "Peritos registrados", nota: `${vigentesP} vigentes`, tono: "teal" },
+    { href: "/admin/pagos", icon: CreditCard, valor: pagosPendCount, label: pagosPendCount === 1 ? "Pago pendiente" : "Pagos pendientes", nota: pagosPendCount > 0 ? `${fmtMoney(pagosPendMonto)} por cobrar` : "Sin adeudos", tono: pagosPendCount > 0 ? "warn" : "ok" },
+    { href: "/admin/mensajes", icon: MessageCircle, valor: mensajesSinLeer, label: mensajesSinLeer === 1 ? "Mensaje sin responder" : "Mensajes sin responder", nota: mensajesSinLeer > 0 ? "Requieren atención" : "Al día", tono: mensajesSinLeer > 0 ? "bad" : "blue" },
+    { href: "/admin/cursos", icon: GraduationCap, valor: cursosActivos, label: "Cursos activos", nota: `${totalCursos} en catálogo`, tono: "violet" },
+    { href: "/admin/avisos", icon: Bell, valor: totalAvisos, label: "Avisos publicados", nota: "Comunicados del Colegio", tono: "gold" },
+  ]
+
   return (
     <>
-      {/* BANNER  */}
-      <div style={{
-        position: "relative", borderRadius: 16, overflow: "hidden",
-        background: "linear-gradient(120deg, #0D2060 0%, #1549B8 55%, #0d3080 100%)",
-        display: "flex", boxShadow: "0 4px 32px rgba(0,0,0,.22)",
-      }}>
-        {/* Gold left bar */}
-        <div style={{
-          position: "absolute", left: 0, top: 0, bottom: 0, width: 5, zIndex: 2,
-          background: "linear-gradient(180deg, #DBAB3A 0%, #F0D060 50%, #DBAB3A 100%)",
-        }} />
-        {/* Grid texture */}
-        <div style={{
-          position: "absolute", inset: 0, pointerEvents: "none", zIndex: 0,
-          backgroundImage: "linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px)",
-          backgroundSize: "32px 32px",
-        }} />
-        {/* Decorative circle */}
-        <div style={{
-          position: "absolute", right: -60, top: -60, width: 280, height: 280,
-          borderRadius: "50%", border: "1px solid rgba(255,255,255,.06)", zIndex: 0,
-        }} />
-
-        {/* Identity */}
-        <div style={{
-          position: "relative", zIndex: 1, flex: 1, minWidth: 0,
-          display: "flex", alignItems: "center", gap: 20,
-          padding: "28px 24px 28px 36px",
-        }}>
-          {/* Avatar */}
-          <div style={{
-            width: 76, height: 76, flexShrink: 0, borderRadius: "50%",
-            border: "3px solid #E8C060",
-            boxShadow: "0 0 0 4px rgba(232,192,96,.18), 0 6px 20px rgba(0,0,0,.35)",
-            background: "linear-gradient(135deg, #1549B8 0%, #0D2060 100%)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontFamily: "var(--font-montserrat), Montserrat, system-ui",
-            fontSize: "1.6rem", fontWeight: 800, color: "#E8C060",
-          }}>
-            {initials(nombre)}
-          </div>
-
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {/* Badges */}
-            <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginBottom: 9 }}>
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 5,
-                fontFamily: "var(--f-data)", fontSize: ".6rem", fontWeight: 800,
-                letterSpacing: ".1em", textTransform: "uppercase",
-                padding: "3px 10px", borderRadius: 99,
-                background: "rgba(232,192,96,.18)", color: "#E8C060",
-                border: "1px solid rgba(232,192,96,.35)",
-              }}>
-                <Shield size={9} strokeWidth={2.5} /> ADMINISTRACIÓN
-              </span>
-              <span style={{
-                fontFamily: "var(--f-data)", fontSize: ".6rem", fontWeight: 600,
-                color: "rgba(255,255,255,.45)", letterSpacing: ".05em",
-              }}>
- CIME Veracruz
-              </span>
-              {solicitudesPendientes > 0 && (
-                <span style={{
-                  display: "inline-flex", alignItems: "center", gap: 4,
-                  fontFamily: "var(--f-data)", fontSize: ".6rem", fontWeight: 800,
-                  letterSpacing: ".07em", textTransform: "uppercase",
-                  padding: "3px 10px", borderRadius: 99,
-                  background: "rgba(245,158,11,.22)", color: "#FBBF24",
-                  border: "1px solid rgba(245,158,11,.4)",
-                }}>
-                  <AlertTriangle size={9} strokeWidth={2.5} /> {solicitudesPendientes} pendiente{solicitudesPendientes !== 1 ? "s" : ""}
-                </span>
-              )}
-            </div>
-
-            <h1 style={{
-              fontSize: "clamp(1.1rem,2.2vw,1.6rem)", fontWeight: 700,
-              color: "#FFFFFF", lineHeight: 1.2, letterSpacing: "-.01em", margin: "0 0 8px",
-              fontFamily: "var(--font-montserrat), Montserrat, system-ui",
-            }}>
-              {saludo},{" "}
-              <span style={{ color: "#E8C060" }}>
-                {nombre.split(" ").slice(0, 2).join(" ")}
-              </span>
-            </h1>
-
-            <p style={{
-              fontFamily: "var(--f-data)", fontSize: ".72rem",
-              color: "rgba(255,255,255,.45)", margin: 0,
-              textTransform: "capitalize",
-            }}>
-              {hoy}
-            </p>
-          </div>
-        </div>
-
-        {/* Right stats */}
-        <div style={{
-          position: "relative", zIndex: 1, flexShrink: 0,
-          display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center",
-          gap: 14, padding: "20px 32px 20px 24px",
-          borderLeft: "1px solid rgba(255,255,255,.1)", minWidth: 200,
-        }}>
-          <CimeLogo3D size={118} spin glow alt="CIME Veracruz" />
-          <div style={{ width: "100%", height: 1, background: "rgba(255,255,255,.1)" }} />
-          {/* Padrón health */}
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontFamily: "var(--f-data)", fontSize: ".58rem", color: "rgba(255,255,255,.4)", marginBottom: 4, letterSpacing: ".05em", textTransform: "uppercase" }}>
- Padrón activo
-            </div>
-            <div style={{
-              fontFamily: "var(--font-montserrat), Montserrat",
-              fontSize: "2rem", fontWeight: 800, color: "#E8C060", lineHeight: 1,
-            }}>
-              {totalColegiados + totalPeritos}
-              <span style={{ fontSize: ".9rem", fontWeight: 500, color: "rgba(232,192,96,.5)", marginLeft: 3 }}>miembros</span>
-            </div>
-            <div style={{ fontFamily: "var(--f-data)", fontSize: ".62rem", color: "rgba(255,255,255,.35)", marginTop: 4 }}>
-              {totalColegiados} colegiados · {totalPeritos} peritos
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* CAROUSEL  */}
-      <AvisosCarousel
-        avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
-        titulo="Comunicados del Colegio"
+      <HeroInicio
+        eyebrow={`Panel del Colegio · ${fechaHoy()}`}
+        saludo={saludo}
+        nombre={nombre.split(" ").slice(0, 3).join(" ")}
+        chips={[
+          { texto: "Administración", tipo: "gold" },
+          { texto: "CIME Veracruz" },
+          ...(solicitudesPendientes > 0 ? [{ texto: `${solicitudesPendientes} ${solicitudesPendientes === 1 ? "solicitud pendiente" : "solicitudes pendientes"}`, tipo: "warn" as const }] : []),
+          ...(mensajesSinLeer > 0 ? [{ texto: `${mensajesSinLeer} ${mensajesSinLeer === 1 ? "mensaje nuevo" : "mensajes nuevos"}`, tipo: "warn" as const }] : []),
+        ]}
+        panel={{
+          etiqueta: "Padrón activo",
+          valor: totalColegiados + totalPeritos,
+          unidad: "miembros",
+          anillo: pct(vigentesC + vigentesP, totalColegiados + totalPeritos),
+          nota: <><b>{vigentesC + vigentesP}</b> vigentes · {totalColegiados} colegiados · {totalPeritos} peritos</>,
+        }}
       />
 
-      {/* KPI STRIP  */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
-        {[
-          {
-            label: "Colegiados", val: totalColegiados, unit: "",
-            sub: `${vigentesC} vigentes · ${pct(vigentesC, totalColegiados)}%`,
-            icon: <Users size={20} strokeWidth={1.75} />,
-            accent: "#1D4ED8",
-          },
-          {
-            label: "Peritos registrados", val: totalPeritos, unit: "",
-            sub: `${vigentesP} vigentes`,
-            icon: <Shield size={20} strokeWidth={1.75} />,
-            accent: "#059669",
-          },
-          {
-            label: pagosPendCount > 0 ? "Pagos pendientes" : "Cobranza",
-            val: pagosPendCount, unit: "",
-            sub: pagosPendCount > 0 ? fmtMoney(pagosPendMonto) : "Sin adeudos",
-            icon: <CreditCard size={20} strokeWidth={1.75} />,
-            accent: pagosPendCount > 0 ? "#B45309" : "#059669",
-          },
-          {
-            label: mensajesSinLeer > 0 ? "Mensajes nuevos" : "Mensajes",
-            val: mensajesSinLeer > 0 ? mensajesSinLeer : "", unit: "",
-            sub: mensajesSinLeer > 0 ? "Sin responder" : "Al día",
-            icon: <MessageCircle size={20} strokeWidth={1.75} />,
-            accent: mensajesSinLeer > 0 ? "#BE123C" : "#1D4ED8",
-          },
-          {
-            label: "Cursos activos", val: cursosActivos, unit: "",
-            sub: `${totalCursos} en catálogo`,
-            icon: <GraduationCap size={20} strokeWidth={1.75} />,
-            accent: "#6D28D9",
-          },
-          {
-            label: "Avisos publicados", val: totalAvisos, unit: "",
-            sub: "Comunicados activos",
-            icon: <Bell size={20} strokeWidth={1.75} />,
-            accent: "#B45309",
-          },
-        ].map(kpi => (
-          <div key={kpi.label} style={{
-            background: "var(--surface)",
-            border: "1px solid var(--line)",
-            borderLeft: `4px solid ${kpi.accent}`,
-            borderRadius: 12, padding: "16px 14px",
-            display: "flex", flexDirection: "column", gap: 10,
-            boxShadow: "var(--shadow-sm)",
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <span style={{
-                fontFamily: "var(--f-data)", fontSize: ".6rem", fontWeight: 700,
-                color: "var(--muted)", letterSpacing: ".06em", textTransform: "uppercase", lineHeight: 1.3,
-              }}>{kpi.label}</span>
-              <div style={{
-                width: 34, height: 34, borderRadius: 8, flexShrink: 0,
-                display: "grid", placeItems: "center",
-                background: `${kpi.accent}14`, color: kpi.accent,
-              }}>{kpi.icon}</div>
-            </div>
-            <div>
-              <div style={{
-                fontFamily: "var(--font-montserrat), Montserrat",
-                fontSize: "2rem", fontWeight: 800,
-                color: "var(--fg)", lineHeight: 1, letterSpacing: "-.05em",
-              }}>
-                {kpi.val}
-                {kpi.unit && <span style={{ fontSize: "1rem", fontWeight: 600, color: kpi.accent, marginLeft: 2 }}>{kpi.unit}</span>}
-              </div>
-              <div style={{ fontFamily: "var(--f-data)", fontSize: ".67rem", color: "var(--muted)", marginTop: 5 }}>
-                {kpi.sub}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {avisosCarousel.length > 0 ? (
+        <div className="hx-split">
+          <FichasInicio etiqueta="Resumen del Colegio" items={fichas} vertical titulo="Resumen del Colegio" />
+          <AvisosCarousel
+            avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
+            titulo="Comunicados del Colegio"
+            href="/admin/avisos"
+          />
+        </div>
+      ) : (
+        <FichasInicio etiqueta="Resumen del Colegio" items={fichas} />
+      )}
 
       {/* MAIN GRID  */}
       <div className="grid grid-cols-1 lg:grid-cols-12" style={{ gap: 24, alignItems: "start" }}>
