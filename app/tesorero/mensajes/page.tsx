@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import MensajeContenido from "@/components/MensajeContenido"
 import { Send } from "lucide-react"
 import { MessageCircle } from "lucide-react"
 import { TesHero } from "@/components/tesoreria/TesUI"
@@ -141,7 +142,7 @@ export default function ColegiadoMensajesPage() {
                         border: isMine ? "none" : "1px solid var(--line)",
                       }}
                     >
-                      {m.contenido}
+                      <MensajeContenido contenido={m.contenido} propio={isMine} onCambio={fetchMensajes} />
                     </div>
                     <div
                       style={{

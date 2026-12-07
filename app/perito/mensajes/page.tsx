@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import MensajeContenido from "@/components/MensajeContenido"
 import { Send } from "lucide-react"
 
 interface Mensaje {
@@ -138,7 +139,7 @@ export default function ColegiadoMensajesPage() {
                         border: isMine ? "none" : "1px solid var(--line)",
                       }}
                     >
-                      {m.contenido}
+                      <MensajeContenido contenido={m.contenido} propio={isMine} onCambio={fetchMensajes} />
                     </div>
                     <div
                       style={{

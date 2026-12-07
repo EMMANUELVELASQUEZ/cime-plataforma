@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import ReferenciaPago from "./ReferenciaPago"
 import PrecioIva from "@/components/PrecioIva"
 import TarifasVigentes from "@/components/TarifasVigentes"
+import { estadoRevision, parseComprobante, REVISION_UI } from "@/lib/comprobantes"
 
 export const dynamic = "force-dynamic"
 
@@ -58,7 +59,7 @@ export default async function PagosPage() {
           <ReferenciaPago
             nombre={usuario?.nombre ?? ""}
             numero={usuario?.numeroColegiado ?? usuario?.numeroPerito ?? null}
-            pendientes={pendientes.map(p => ({ folio: p.folio, concepto: p.concepto, monto: p.monto }))}
+            pendientes={pendientes.map(p => ({ id: p.id, folio: p.folio, concepto: p.concepto, monto: p.monto, revision: estadoRevision(p), motivo: parseComprobante(p.comprobante)?.revision?.motivo ?? null }))}
             total={totalPendiente}
           />
         </div>
@@ -100,7 +101,7 @@ export default async function PagosPage() {
         {pagos.length > 0 ? (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Concepto</th><th>Folio</th><th>Fecha</th><th>Monto</th><th>Estatus</th></tr></thead>
+              <thead><tr><th>Concepto</th><th>Folio</th><th>Fecha</th><th>Monto</th><th>Estatus</th><th>Comprobante</th></tr></thead>
               <tbody>
                 {pagos.map(p => (
                   <tr key={p.id}>
@@ -109,6 +110,19 @@ export default async function PagosPage() {
                     <td className="num">{new Date(p.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}</td>
                     <td className="mono">{money(p.monto)}</td>
                     <td><span className={`chip nodot ${chip(p.estado)}`}>{p.estado}</span></td>
+                    <td>
+                      {(() => {
+                        const rev = estadoRevision(p)
+                        const tiene = !!parseComprobante(p.comprobante)
+                        if (!tiene) return <span className="muted" style={{ fontSize: ".78rem" }}>—</span>
+                        return (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            {rev && <span className={`chip nodot ${REVISION_UI[rev].tone}`}>{REVISION_UI[rev].label}</span>}
+                            <a href={`/api/pagos/${p.id}/comprobante`} target="_blank" rel="noopener noreferrer" style={{ fontSize: ".78rem", fontWeight: 600 }}>Ver</a>
+                          </span>
+                        )
+                      })()}
+                    </td>
                   </tr>
                 ))}
               </tbody>
