@@ -10,7 +10,7 @@ import {
  ChevronRight, ChevronDown, BarChart3, Bell,
  PanelLeftClose, PanelLeftOpen, FolderOpen, FileText, Building2, BookMarked, MessageCircle,
  Scale, FileUser, TrendingUp, PieChart, Receipt, Wallet, Award, ShieldCheck,
-  BookOpen, ClipboardPen, CalendarDays,
+  BookOpen, ClipboardPen, CalendarDays, ScrollText,
 } from "lucide-react"
 import CimeLogo3D from "@/components/CimeLogo3D"
 
@@ -131,6 +131,7 @@ const TITLES: Record<string, string> = {
   "/tesorero/mensajes":              "Mensajes",
   "/tesorero/avisos":                "Avisos",
   "/perito/mis-pagos":               "Mis Pagos",
+  "/perito/mi-expediente":           "Mi Expediente Histórico",
   "/perito/planes":                  "Planes de pago",
   "/dashboard":              "Inicio",
   "/dashboard/cursos":       "Mis cursos",
@@ -307,6 +308,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         { href: "/perito/expediente-profesional", icon: <Award      size={18} strokeWidth={1.75} />, label: "Expediente Profesional" },
         { href: "/perito/expedientes",            icon: <FolderOpen size={18} strokeWidth={1.75} />, label: "Expedientes" },
         { href: "/perito/documentos",             icon: <BookMarked size={18} strokeWidth={1.75} />, label: "Documentos" },
+        { href: "/perito/mi-expediente",          icon: <ScrollText size={18} strokeWidth={1.75} />, label: "Mi Expediente" },
         { href: "/perito/mis-pagos",              icon: <CreditCard size={18} strokeWidth={1.75} />, label: "Mis Pagos" },
         { href: "/perito/planes",                 icon: <FileText   size={18} strokeWidth={1.75} />, label: "Planes de pago" },
       ],
