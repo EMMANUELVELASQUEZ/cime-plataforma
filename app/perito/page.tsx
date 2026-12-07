@@ -6,7 +6,7 @@ import {
  BookMarked, ChevronRight, ArrowRight, Bell, Award, CreditCard,
 } from "lucide-react"
 import AvisosCarousel from "@/components/AvisosCarousel"
-import { HeroInicio, FichasInicio, saludoActual, fechaHoy } from "@/components/inicio/Inicio3D"
+import { HeroInicio, FichasInicio, saludoActual, fechaHoy, type Ficha } from "@/components/inicio/Inicio3D"
 
 export const dynamic = "force-dynamic"
 
@@ -68,6 +68,13 @@ export default async function PeritoInicio() {
   }
   const evColor = (t: string) => EV_COLOR[t] ?? { bg: "#DBEAFE", text: "#1D4ED8" }
 
+  const fichas: Ficha[] = [
+    { href: "/perito/mensajes", icon: MessageCircle, valor: mensajesNoLeidos, label: mensajesNoLeidos === 1 ? "Mensaje sin leer" : "Mensajes sin leer", tono: mensajesNoLeidos > 0 ? "bad" : "blue" },
+    { href: "/perito/calendario", icon: Calendar, valor: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos", tono: "teal" },
+    { href: "/perito/avisos", icon: Megaphone, valor: avisos.length, label: "Avisos recientes", tono: "gold" },
+    { href: "/perito/mis-pagos", icon: CreditCard, valor: pagosPend, label: pagosPend === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend > 0 ? "warn" : "ok" },
+  ]
+
   return (
     <>
       <HeroInicio
@@ -90,18 +97,18 @@ export default async function PeritoInicio() {
       />
 
       {/* Carousel de avisos  */}
-      <AvisosCarousel
-        avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
-        titulo="Avisos del Colegio"
-        href="/perito/avisos"
-      />
-
-      <FichasInicio etiqueta="Resumen de tu cuenta" items={[
-        { href: "/perito/mensajes", icon: MessageCircle, valor: mensajesNoLeidos, label: mensajesNoLeidos === 1 ? "Mensaje sin leer" : "Mensajes sin leer", tono: mensajesNoLeidos > 0 ? "bad" : "blue" },
-        { href: "/perito/calendario", icon: Calendar, valor: eventos.length, label: eventos.length === 1 ? "Evento próximo" : "Eventos próximos", tono: "teal" },
-        { href: "/perito/avisos", icon: Megaphone, valor: avisos.length, label: "Avisos recientes", tono: "gold" },
-        { href: "/perito/mis-pagos", icon: CreditCard, valor: pagosPend, label: pagosPend === 1 ? "Pago pendiente" : "Pagos pendientes", tono: pagosPend > 0 ? "warn" : "ok" },
-      ]} />
+      {avisosCarousel.length > 0 ? (
+        <div className="hx-split">
+          <FichasInicio etiqueta="Resumen de tu cuenta" items={fichas} vertical titulo="Tu resumen" />
+          <AvisosCarousel
+            avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
+            titulo="Avisos del Colegio"
+            href="/perito/avisos"
+          />
+        </div>
+      ) : (
+        <FichasInicio etiqueta="Resumen de tu cuenta" items={fichas} />
+      )}
 
       {/* Grid principal  */}
       <div className="grid grid-cols-1 lg:grid-cols-12" style={{ gap: 24, alignItems: "start" }}>

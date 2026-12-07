@@ -129,18 +129,23 @@ export default async function DashboardPage() {
       )}
 
       {/* ── Resumen: fichas 3D, cada una lleva a su sección ────────────── */}
-      <FichasInicio items={resumen} etiqueta="Resumen de tu cuenta" />
-
-      <AvisosCarousel
-        avisos={avisosCarousel.map(a => ({
-          id: a.id, tipo: a.tipo, categoria: a.categoria,
-          titulo: a.titulo, contenido: a.contenido,
-          fijado: a.fijado, imagen: a.imagen,
-          createdAt: a.createdAt.toISOString(),
-        }))}
-        titulo="Avisos del Colegio"
-        href="/dashboard/avisos"
-      />
+      {avisosCarousel.length > 0 ? (
+        <div className="hx-split">
+          <FichasInicio items={resumen} etiqueta="Resumen de tu cuenta" vertical titulo="Tu resumen" />
+          <AvisosCarousel
+            avisos={avisosCarousel.map(a => ({
+              id: a.id, tipo: a.tipo, categoria: a.categoria,
+              titulo: a.titulo, contenido: a.contenido,
+              fijado: a.fijado, imagen: a.imagen,
+              createdAt: a.createdAt.toISOString(),
+            }))}
+            titulo="Avisos del Colegio"
+            href="/dashboard/avisos"
+          />
+        </div>
+      ) : (
+        <FichasInicio items={resumen} etiqueta="Resumen de tu cuenta" />
+      )}
 
       <div className="hm-grid">
         <div className="hm-main">

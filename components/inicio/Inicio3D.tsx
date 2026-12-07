@@ -122,22 +122,50 @@ export type Ficha = {
   tono: Tono
 }
 
-export function FichasInicio({ items, etiqueta = "Resumen" }: { items: Ficha[]; etiqueta?: string }) {
-  return (
-    <nav className="hx-stats" aria-label={etiqueta} data-n={items.length}>
+export function FichasInicio({ items, etiqueta = "Resumen", vertical = false, titulo }: {
+  items: Ficha[]; etiqueta?: string
+  /** Columna vertical compacta (junto a los avisos). */
+  vertical?: boolean
+  /** Encabezado visible sobre la columna. */
+  titulo?: string
+}) {
+  const nav = (
+    <nav className={`hx-stats${vertical ? " vert" : ""}`} aria-label={etiqueta} data-n={items.length}>
       {items.map((s, i) => (
-        <Tilt3D key={s.href + s.label} className={`hx-tile ${s.tono}`}>
+        <Tilt3D key={s.href + s.label} className={`hx-tile ${s.tono}`} max={vertical ? 4 : 7}>
           <Link href={s.href} className="hx-tile__in">
             <span className="hx-tile__ico"><s.icon size={20} /></span>
-            <b aria-label={String(s.valor)} className={typeof s.valor === "string" ? "txt" : undefined}>
-              {typeof s.valor === "number" ? <CountUp value={s.valor} delay={200 + i * 90} /> : s.valor}
-            </b>
-            <small>{s.label}</small>
-            {s.nota && <em className="hx-tile__note">{s.nota}</em>}
-            <span className="hx-tile__go">Abrir <ArrowRight size={13} /></span>
+            {vertical ? (
+              <>
+                <span className="hx-tile__txt">
+                  <b aria-label={String(s.valor)} className={typeof s.valor === "string" ? "txt" : undefined}>
+                    {typeof s.valor === "number" ? <CountUp value={s.valor} delay={200 + i * 90} /> : s.valor}
+                  </b>
+                  <small>{s.label}</small>
+                  {s.nota && <em className="hx-tile__note">{s.nota}</em>}
+                </span>
+                <span className="hx-tile__arrow" aria-hidden><ArrowRight size={16} /></span>
+              </>
+            ) : (
+              <>
+                <b aria-label={String(s.valor)} className={typeof s.valor === "string" ? "txt" : undefined}>
+                  {typeof s.valor === "number" ? <CountUp value={s.valor} delay={200 + i * 90} /> : s.valor}
+                </b>
+                <small>{s.label}</small>
+                {s.nota && <em className="hx-tile__note">{s.nota}</em>}
+                <span className="hx-tile__go">Abrir <ArrowRight size={13} /></span>
+              </>
+            )}
           </Link>
         </Tilt3D>
       ))}
     </nav>
+  )
+  if (!titulo) return nav
+  return (
+    <section className="hx-side">
+      <div className="ac-h"><h2>{titulo}</h2></div>
+      {nav}
+    </section>
   )
 }

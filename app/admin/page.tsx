@@ -7,7 +7,7 @@ import {
   UserCog, BookOpen, Calendar, Megaphone, FileText, ChevronRight,
   TrendingUp, Shield, UserPlus, ArrowRight, Clock,
 } from "lucide-react"
-import { HeroInicio, FichasInicio, saludoActual, fechaHoy } from "@/components/inicio/Inicio3D"
+import { HeroInicio, FichasInicio, saludoActual, fechaHoy, type Ficha } from "@/components/inicio/Inicio3D"
 
 export const dynamic = "force-dynamic"
 
@@ -114,6 +114,15 @@ export default async function AdminDashboard() {
 
   const pct = (a: number, b: number) => b > 0 ? Math.round(a / b * 100) : 0
 
+  const fichas: Ficha[] = [
+    { href: "/admin/colegiados", icon: Users, valor: totalColegiados, label: "Colegiados", nota: `${vigentesC} vigentes · ${pct(vigentesC, totalColegiados)}%`, tono: "blue" },
+    { href: "/admin/peritos", icon: Shield, valor: totalPeritos, label: "Peritos registrados", nota: `${vigentesP} vigentes`, tono: "teal" },
+    { href: "/admin/pagos", icon: CreditCard, valor: pagosPendCount, label: pagosPendCount === 1 ? "Pago pendiente" : "Pagos pendientes", nota: pagosPendCount > 0 ? `${fmtMoney(pagosPendMonto)} por cobrar` : "Sin adeudos", tono: pagosPendCount > 0 ? "warn" : "ok" },
+    { href: "/admin/mensajes", icon: MessageCircle, valor: mensajesSinLeer, label: mensajesSinLeer === 1 ? "Mensaje sin responder" : "Mensajes sin responder", nota: mensajesSinLeer > 0 ? "Requieren atención" : "Al día", tono: mensajesSinLeer > 0 ? "bad" : "blue" },
+    { href: "/admin/cursos", icon: GraduationCap, valor: cursosActivos, label: "Cursos activos", nota: `${totalCursos} en catálogo`, tono: "violet" },
+    { href: "/admin/avisos", icon: Bell, valor: totalAvisos, label: "Avisos publicados", nota: "Comunicados del Colegio", tono: "gold" },
+  ]
+
   return (
     <>
       <HeroInicio
@@ -135,20 +144,18 @@ export default async function AdminDashboard() {
         }}
       />
 
-      <AvisosCarousel
-        avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
-        titulo="Comunicados del Colegio"
-        href="/admin/avisos"
-      />
-
-      <FichasInicio etiqueta="Resumen del Colegio" items={[
-        { href: "/admin/colegiados", icon: Users, valor: totalColegiados, label: "Colegiados", nota: `${vigentesC} vigentes · ${pct(vigentesC, totalColegiados)}%`, tono: "blue" },
-        { href: "/admin/peritos", icon: Shield, valor: totalPeritos, label: "Peritos registrados", nota: `${vigentesP} vigentes`, tono: "teal" },
-        { href: "/admin/pagos", icon: CreditCard, valor: pagosPendCount, label: pagosPendCount === 1 ? "Pago pendiente" : "Pagos pendientes", nota: pagosPendCount > 0 ? `${fmtMoney(pagosPendMonto)} por cobrar` : "Sin adeudos", tono: pagosPendCount > 0 ? "warn" : "ok" },
-        { href: "/admin/mensajes", icon: MessageCircle, valor: mensajesSinLeer, label: mensajesSinLeer === 1 ? "Mensaje sin responder" : "Mensajes sin responder", nota: mensajesSinLeer > 0 ? "Requieren atención" : "Al día", tono: mensajesSinLeer > 0 ? "bad" : "blue" },
-        { href: "/admin/cursos", icon: GraduationCap, valor: cursosActivos, label: "Cursos activos", nota: `${totalCursos} en catálogo`, tono: "violet" },
-        { href: "/admin/avisos", icon: Bell, valor: totalAvisos, label: "Avisos publicados", nota: "Comunicados del Colegio", tono: "gold" },
-      ]} />
+      {avisosCarousel.length > 0 ? (
+        <div className="hx-split">
+          <FichasInicio etiqueta="Resumen del Colegio" items={fichas} vertical titulo="Resumen del Colegio" />
+          <AvisosCarousel
+            avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
+            titulo="Comunicados del Colegio"
+            href="/admin/avisos"
+          />
+        </div>
+      ) : (
+        <FichasInicio etiqueta="Resumen del Colegio" items={fichas} />
+      )}
 
       {/* MAIN GRID  */}
       <div className="grid grid-cols-1 lg:grid-cols-12" style={{ gap: 24, alignItems: "start" }}>
