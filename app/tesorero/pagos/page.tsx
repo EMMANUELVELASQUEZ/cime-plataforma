@@ -128,7 +128,7 @@ export default async function PagosTesoreronPage({ searchParams }: { searchParam
       <ComprobantesPorRevisar envios={porRevisar} />
 
       {/* Estado summary cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginBottom: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 20 }}>
         {estadosResumen.map(({ est, count, sum }) => {
           const info = ESTADO_CHIP[est]
           return (

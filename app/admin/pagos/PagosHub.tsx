@@ -1128,6 +1128,7 @@ function ColegiadoRow({
           borderRadius: expanded ? "12px 12px 0 0" : 12,
           padding: "14px 20px",
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: 14,
           transition: "border-radius .15s",
@@ -1152,7 +1153,7 @@ function ColegiadoRow({
         </div>
 
         {/* Identity */}
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: ".9rem", color: "var(--fg)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {col.nombre}
           </div>
@@ -1693,7 +1694,7 @@ export default function PagosHub({ data }: { data: ColegiadoData[] }) {
           </div>
 
           {/* Tabs */}
-          <div style={{ display: "flex", gap: 4, background: "var(--surface-2)", borderRadius: 10, padding: 4, border: "1px solid var(--line)" }}>
+          <div style={{ display: "flex", gap: 4, background: "var(--surface-2)", borderRadius: 10, padding: 4, border: "1px solid var(--line)", maxWidth: "100%", overflowX: "auto" }}>
             {TABS.map((t) => (
               <button
                 key={t.key}

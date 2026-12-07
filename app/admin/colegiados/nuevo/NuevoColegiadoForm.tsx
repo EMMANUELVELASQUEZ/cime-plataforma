@@ -170,7 +170,7 @@ export default function NuevoColegiadoForm() {
         <div className="card">
           <div className="card-h">
             <h2>Credenciales de acceso</h2>
-            <span className="chip nodot warn">Se recomienda que el colegiado la cambie al primer acceso</span>
+            <span className="chip nodot warn" style={{ whiteSpace: "normal" }}>Se recomienda que el colegiado la cambie al primer acceso</span>
           </div>
           <div className="card-b">
             <div className="form-grid">
