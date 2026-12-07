@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth"
 import { redirect, notFound } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, FileSpreadsheet, ScrollText, TrendingUp, Landmark, AlertTriangle, GraduationCap } from "lucide-react"
+import { ArrowLeft, FileSpreadsheet, Sheet, ScrollText, TrendingUp, Landmark, AlertTriangle, GraduationCap } from "lucide-react"
 import { TesHero, TesKpi } from "@/components/tesoreria/TesUI"
 import { cargarExpedientes, SITUACION } from "@/lib/peritosData"
 import { CICLO_REFRENDO } from "@/lib/peritosExcel"
@@ -31,6 +31,7 @@ export default async function ExpedientePeritoPage({ params }: { params: { id: s
         <Link href="/tesorero/cobranza-peritos" className="btn ghost"><ArrowLeft size={15} /> Concentrado</Link>
         <div className="xp-bar__right">
           <Imprimir />
+          <Link className="btn" href={`/tesorero/hoja-peritos?perito=${p.id}`}><Sheet size={15} /> Editar en hoja</Link>
           <a className="btn gold" href={`/api/tesoreria/peritos/excel?perito=${p.id}`} download><FileSpreadsheet size={15} /> Descargar expediente</a>
         </div>
       </div>

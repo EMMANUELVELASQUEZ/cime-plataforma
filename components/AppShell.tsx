@@ -10,7 +10,7 @@ import {
  ChevronRight, ChevronDown, BarChart3, Bell,
  PanelLeftClose, PanelLeftOpen, FolderOpen, FileText, Building2, BookMarked, MessageCircle,
  Scale, FileUser, TrendingUp, PieChart, Receipt, Wallet, Award, ShieldCheck,
-  BookOpen, ClipboardPen, CalendarDays, ScrollText,
+  BookOpen, ClipboardPen, CalendarDays, Sheet, ScrollText,
 } from "lucide-react"
 import CimeLogo3D from "@/components/CimeLogo3D"
 
@@ -126,6 +126,7 @@ const TITLES: Record<string, string> = {
   "/tesorero/cobranza":              "Cobranza",
   "/tesorero/cobranza-peritos":      "Cobranza de Peritos",
   "/tesorero/libro-peritos":         "Libro de Expedientes de Peritos",
+  "/tesorero/hoja-peritos":          "Hoja de Peritos",
   "/tesorero/reportes":              "Reportes Financieros",
   "/tesorero/facturas":              "Facturas",
   "/tesorero/mensajes":              "Mensajes",
@@ -241,6 +242,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         { href: "/admin/expedientes-peritos",  icon: <Award      size={18} strokeWidth={1.75} />, label: "Expedientes" },
         { href: "/tesorero/cobranza-peritos",  icon: <Wallet     size={18} strokeWidth={1.75} />, label: "Cobranza Peritos" },
         { href: "/tesorero/libro-peritos",     icon: <BookOpen   size={18} strokeWidth={1.75} />, label: "Libro de Peritos" },
+        { href: "/tesorero/hoja-peritos",      icon: <Sheet      size={18} strokeWidth={1.75} />, label: "Hoja de Peritos" },
       ],
     },
     {
@@ -330,6 +332,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         { href: "/tesorero/cobranza",           icon: <TrendingUp      size={18} strokeWidth={1.75} />, label: "Cobranza" },
         { href: "/tesorero/cobranza-peritos",   icon: <Wallet          size={18} strokeWidth={1.75} />, label: "Cobranza Peritos" },
         { href: "/tesorero/libro-peritos",      icon: <BookOpen        size={18} strokeWidth={1.75} />, label: "Libro de Peritos" },
+        { href: "/tesorero/hoja-peritos",       icon: <Sheet           size={18} strokeWidth={1.75} />, label: "Hoja de Peritos" },
         { href: "/tesorero/reportes",           icon: <PieChart        size={18} strokeWidth={1.75} />, label: "Reportes" },
       ],
     },
