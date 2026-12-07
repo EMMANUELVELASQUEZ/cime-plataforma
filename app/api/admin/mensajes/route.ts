@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { sinMarca } from "@/lib/comprobantes"
 
 export const dynamic = "force-dynamic"
 
@@ -42,7 +43,7 @@ export async function GET() {
     numeroColegiado: c.numeroColegiado ?? null,
     numeroPerito:    (c as any).numeroPerito ?? null,
     rol:             (c as any).rol,
-    ultimoMensaje:   c.mensajes[0]?.contenido ?? null,
+    ultimoMensaje:   c.mensajes[0] ? sinMarca(c.mensajes[0].contenido) : null,
     ultimaFecha:     c.mensajes[0]?.createdAt ?? null,
     noLeidos:        noLeidosMap.get(c.id) ?? 0,
   }))

@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth"
 import Link from "next/link"
 import { CreditCard } from "lucide-react"
 import { TesHero } from "@/components/tesoreria/TesUI"
+import ComprobantesPorRevisar, { type EnvioPorRevisar } from "@/components/tesoreria/ComprobantesPorRevisar"
+import { parseComprobante, estadoRevision, REVISION_UI } from "@/lib/comprobantes"
 
 export const dynamic = "force-dynamic"
 
@@ -51,13 +53,37 @@ export default async function PagosTesoreronPage({ searchParams }: { searchParam
       take: PER,
       select: {
         id: true, folio: true, concepto: true, monto: true, estado: true,
-        vencimiento: true, createdAt: true,
+        vencimiento: true, createdAt: true, comprobante: true,
         usuario: { select: { nombre: true, numeroColegiado: true, numeroPerito: true } },
       },
     }),
     prisma.pago.groupBy({ by: ["estado"], _count: { id: true }, _sum: { monto: true } }),
     prisma.pago.aggregate({ where, _sum: { monto: true } }),
   ])
+
+  // Comprobantes enviados por colegiados que esperan revisión, agrupados por envío (acuse)
+  const conComprobante = await prisma.pago.findMany({
+    where: { estado: { in: ["PENDIENTE", "VENCIDO"] }, comprobante: { contains: '"EN_REVISION"' } },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true, folio: true, concepto: true, monto: true, comprobante: true,
+      usuario: { select: { nombre: true, numeroColegiado: true, numeroPerito: true } },
+    },
+  })
+  const envios = new Map<string, EnvioPorRevisar>()
+  for (const p of conComprobante) {
+    const c = parseComprobante(p.comprobante)
+    if (!c?.envio || c.revision?.estado !== "EN_REVISION") continue
+    const clave = p.usuario.numeroColegiado ? `CIME-VER-${p.usuario.numeroColegiado}` : p.usuario.numeroPerito ? `CIME-PER-${p.usuario.numeroPerito}` : "—"
+    const e = envios.get(c.envio.acuse) ?? {
+      acuse: c.envio.acuse, enviadoAt: c.envio.enviadoAt, fechaPago: c.envio.fechaPago, metodo: c.envio.metodo,
+      referenciaBancaria: c.envio.referenciaBancaria, nota: c.envio.nota, archivo: c.nombre,
+      miembro: p.usuario.nombre, clave, pagos: [],
+    }
+    e.pagos.push({ id: p.id, folio: p.folio, concepto: p.concepto, monto: p.monto })
+    envios.set(c.envio.acuse, e)
+  }
+  const porRevisar = Array.from(envios.values()).sort((a, b) => a.enviadoAt.localeCompare(b.enviadoAt))
 
   const pages = Math.max(1, Math.ceil(total / PER))
   const concepciones = await prisma.pago.findMany({ distinct: ["concepto"], select: { concepto: true } })
@@ -98,6 +124,8 @@ export default async function PagosTesoreronPage({ searchParams }: { searchParam
           )}
         </div>
       </div>
+
+      <ComprobantesPorRevisar envios={porRevisar} />
 
       {/* Estado summary cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginBottom: 20 }}>
@@ -181,7 +209,7 @@ export default async function PagosTesoreronPage({ searchParams }: { searchParam
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".87rem" }}>
             <thead>
               <tr style={{ background: "color-mix(in srgb, var(--navy) 8%, var(--surface))", position: "sticky", top: 0, zIndex: 1 }}>
-                {["#", "Folio", "Miembro", "Concepto", "Monto", "Estado", "Vencimiento", "Fecha"].map((h, i) => (
+                {["#", "Folio", "Miembro", "Concepto", "Monto", "Estado", "Comprobante", "Vencimiento", "Fecha"].map((h, i) => (
                   <th key={h} style={{
                     padding: "10px 14px", textAlign: i >= 4 ? (i === 4 ? "right" : "center") : "left",
                     fontSize: ".75rem", fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase",
@@ -235,6 +263,18 @@ export default async function PagosTesoreronPage({ searchParams }: { searchParam
                         {info.label}
                       </span>
                     </td>
+                    <td style={{ padding: "9px 14px", textAlign: "center", whiteSpace: "nowrap" }}>
+                      {(() => {
+                        if (!parseComprobante(p.comprobante)) return <span style={{ color: "var(--muted)" }}>—</span>
+                        const rev = estadoRevision(p)
+                        return (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                            {rev && <span className={`chip nodot ${REVISION_UI[rev].tone}`}>{REVISION_UI[rev].label}</span>}
+                            <a href={`/api/pagos/${p.id}/comprobante`} target="_blank" rel="noopener noreferrer" style={{ fontSize: ".78rem", fontWeight: 600 }}>Ver</a>
+                          </span>
+                        )
+                      })()}
+                    </td>
                     <td style={{ padding: "9px 14px", textAlign: "center", fontSize: ".8rem" }}>
                       {p.vencimiento
                         ? <span style={{ color: isVencido ? "var(--bad)" : "inherit" }}>
@@ -251,7 +291,7 @@ export default async function PagosTesoreronPage({ searchParams }: { searchParam
 
               {pagos.length === 0 && (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
                     <div className="empty" style={{ padding: "48px 24px" }}>
                       <svg className="ico lg" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
                       <b>Sin resultados</b>

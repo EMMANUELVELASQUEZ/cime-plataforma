@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import MensajeContenido from "@/components/MensajeContenido"
 import { Send, ArrowLeft, Search, MessageSquarePlus } from "lucide-react"
 
 // Types 
@@ -484,7 +485,7 @@ export default function AdminMensajesPage() {
                                 boxShadow: "0 1px 2px rgba(0,0,0,.07)",
                                 whiteSpace: "pre-wrap",
                               }}>
-                                {m.contenido}
+                                <MensajeContenido contenido={m.contenido} propio={isAdmin} puedeRevisar onCambio={() => { fetchThread(seleccionado.usuarioId); fetchConversaciones() }} />
                               </div>
                               <div style={{
                                 fontSize: ".63rem", color: "var(--muted)",
