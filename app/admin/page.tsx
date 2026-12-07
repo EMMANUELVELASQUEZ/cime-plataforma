@@ -138,6 +138,7 @@ export default async function AdminDashboard() {
       <AvisosCarousel
         avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
         titulo="Comunicados del Colegio"
+        href="/admin/avisos"
       />
 
       <FichasInicio etiqueta="Resumen del Colegio" items={[

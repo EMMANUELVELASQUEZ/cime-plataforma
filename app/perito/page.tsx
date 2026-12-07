@@ -93,6 +93,7 @@ export default async function PeritoInicio() {
       <AvisosCarousel
         avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
         titulo="Avisos del Colegio"
+        href="/perito/avisos"
       />
 
       <FichasInicio etiqueta="Resumen de tu cuenta" items={[

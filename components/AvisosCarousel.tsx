@@ -1,200 +1,130 @@
 "use client"
-import { useState, useEffect, useCallback } from "react"
+
+import { useCallback, useState } from "react"
+import Link from "next/link"
+import { ArrowRight, ChevronLeft, ChevronRight, Pin, CalendarDays } from "lucide-react"
 import type { AvisoItem } from "./AvisosGrid"
 
-const TIPO_CONFIG: Record<string, { color: string; accent: string }> = {
- Urgente:      { color: "#ef4444", accent: "#fca5a5" },
- Importante:   { color: "#f59e0b", accent: "#fcd34d" },
- Informativo:  { color: "#3b82f6", accent: "#93c5fd" },
- Convocatoria: { color: "#10b981", accent: "#6ee7b7" },
-}
-const tipoOf = (t: string) => TIPO_CONFIG[t] ?? { color: "#E8C060", accent: "#fde68a" }
+/**
+ * Portada de avisos del Colegio, estilo «noticia destacada».
+ * - Con foto: la foto a todo el ancho con acercamiento lento.
+ * - Sin foto: ilustración 3D de marca (mapa de Veracruz o emblema CIME) teñida con el color del tipo.
+ * - Pestañas inferiores con barra de progreso; avanza sola y se pausa al pasar el mouse o con el foco.
+ * Estilos: bloque «Avisos destacados (ac-*)» en app/globals.css.
+ */
 
-function parseFotoUrl(raw: string | null): string | null {
+const TIPO: Record<string, string> = {
+  Urgente: "#F05252", Importante: "#F2B33D", Informativo: "#4C8DF0", Convocatoria: "#2FBF85",
+}
+const colorTipo = (t: string) => TIPO[t] ?? "#E8C060"
+
+const ARTE = ["/brand/veracruz-3d-mapa.webp", "/brand/cime-3d.webp"] as const
+
+function fotoDe(raw: string | null): string | null {
   if (!raw) return null
-  try { return (JSON.parse(raw) as { url: string }).url } catch { return raw }
+  try { return (JSON.parse(raw) as { url?: string }).url ?? null } catch { return raw.startsWith("/") || raw.startsWith("http") || raw.startsWith("data:image/") ? raw : null }
 }
 
-function fmtFecha(iso: string) {
-  return new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })
-}
+const fecha = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Mexico_City" })
 
-const BG_GRADIENTS = [
-  "linear-gradient(135deg, #0D2060 0%, #1a3a8a 50%, #0d3060 100%)",
-  "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%)",
-  "linear-gradient(135deg, #064e3b 0%, #065f46 50%, #0d4b3a 100%)",
-  "linear-gradient(135deg, #7c2d12 0%, #9a3412 50%, #7c2d12 100%)",
-  "linear-gradient(135deg, #1e3a5f 0%, #0D2060 50%, #0a1a40 100%)",
-]
+/** Duración de cada aviso en pantalla (ms). */
+const DURACION = 7000
 
-export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio" }: { avisos: AvisoItem[]; titulo?: string }) {
-  const [current, setCurrent] = useState(0)
-  const [paused,  setPaused]  = useState(false)
-  const [animDir, setAnimDir] = useState<"left" | "right">("right")
-
+export default function AvisosCarousel({ avisos, titulo = "Avisos del Colegio", href }: {
+  avisos: AvisoItem[]; titulo?: string; href?: string
+}) {
+  const [actual, setActual] = useState(0)
+  const [pausa, setPausa] = useState(false)
   const total = avisos.length
 
-  const goTo = useCallback((idx: number, dir: "left" | "right" = "right") => {
-    setAnimDir(dir)
-    setCurrent((idx + total) % total)
-  }, [total])
-
-  const next = useCallback(() => goTo(current + 1, "right"), [current, goTo])
-  const prev = useCallback(() => goTo(current - 1, "left"),  [current, goTo])
-
-  useEffect(() => {
-    if (paused || total <= 1) return
-    const id = setInterval(next, 4500)
-    return () => clearInterval(id)
-  }, [paused, next, total])
+  const ir = useCallback((i: number) => setActual((i + total) % total), [total])
+  const sig = useCallback(() => ir(actual + 1), [actual, ir])
+  const ant = useCallback(() => ir(actual - 1), [actual, ir])
 
   if (total === 0) return null
-
-  const aviso   = avisos[current]
-  const fotoUrl = parseFotoUrl(aviso.imagen)
-  const cfg     = tipoOf(aviso.tipo)
-  const bgColor = BG_GRADIENTS[current % BG_GRADIENTS.length]
+  const a = avisos[actual]
 
   return (
-    <div
-      style={{ marginTop: 0 }}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      {/* Section title */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-        <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 700 }}>{titulo}</h2>
-        <div style={{ flex: 1, height: 1, background: "var(--line)" }} />
-        <span style={{ fontSize: ".8rem", color: "var(--muted)" }}>{current + 1} / {total}</span>
+    <section className="ac" aria-roledescription="carrusel" aria-label={titulo}>
+      <div className="ac-h">
+        <h2>{titulo}</h2>
+        <span className="ac-count" aria-live="polite">{String(actual + 1).padStart(2, "0")}<i>/</i>{String(total).padStart(2, "0")}</span>
+        {href && <Link href={href} className="ac-all">Ver todos <ChevronRight size={15} /></Link>}
       </div>
 
-      {/* Slide */}
-      <div style={{
-        position: "relative", borderRadius: 14, overflow: "hidden",
-        height: 220, cursor: "pointer",
-        boxShadow: "0 8px 32px rgba(13,32,96,.22)",
-      }}>
-        {/* Background: image or gradient */}
-        {fotoUrl ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              key={aviso.id}
-              src={fotoUrl}
-              alt={aviso.titulo}
-              style={{
-                position: "absolute", inset: 0, width: "100%", height: "100%",
-                objectFit: "cover",
-                animation: `slideIn${animDir === "right" ? "R" : "L"} .4s ease`,
-              }}
-            />
-            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, rgba(0,0,0,.75) 0%, rgba(0,0,0,.35) 60%, transparent 100%)" }} />
-          </>
-        ) : (
-          <div
-            key={aviso.id}
-            style={{
-              position: "absolute", inset: 0, background: bgColor,
-              animation: `slideIn${animDir === "right" ? "R" : "L"} .4s ease`,
-            }}
-          >
-            {/* Decorative grid */}
-            <div style={{ position: "absolute", inset: 0, opacity: .06, backgroundImage: "repeating-linear-gradient(0deg, #fff 0px, transparent 1px, transparent 40px), repeating-linear-gradient(90deg, #fff 0px, transparent 1px, transparent 40px)" }} />
-            {/* Big icon */}
-            <div style={{ position: "absolute", right: 32, top: "50%", transform: "translateY(-50%)", fontSize: 100, opacity: .15, userSelect: "none" }}>
-              {{ Urgente: "", Importante: "", Informativo: "", Convocatoria: "" }[aviso.tipo] ?? ""}
-            </div>
-          </div>
-        )}
+      <div
+        className={`ac-stage${pausa ? " is-paused" : ""}`}
+        onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}
+        onFocus={() => setPausa(true)} onBlur={() => setPausa(false)}
+        onKeyDown={e => { if (e.key === "ArrowRight") sig(); if (e.key === "ArrowLeft") ant() }}
+      >
+        {avisos.map((av, i) => {
+          const foto = fotoDe(av.imagen)
+          const activo = i === actual
+          return (
+            <article key={av.id} className={`ac-slide${activo ? " on" : ""}`} aria-hidden={!activo} style={{ ["--t" as any]: colorTipo(av.tipo) }}>
+              {foto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="ac-photo" src={foto} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async" />
+              ) : (
+                <div className="ac-art" aria-hidden>
+                  <span className="ac-art__grid" />
+                  <span className="ac-art__glow" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className={`ac-art__img ${i % 2 ? "logo" : "map"}`} src={ARTE[i % ARTE.length]} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async" />
+                </div>
+              )}
+              <span className="ac-shade" aria-hidden />
 
-        {/* Content overlay */}
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "center", padding: total > 1 ? "24px 64px" : "24px 32px", maxWidth: "78%" }}>
-          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-            <span style={{
-              padding: "4px 12px", borderRadius: 20, fontSize: ".72rem", fontWeight: 800,
-              letterSpacing: ".06em", textTransform: "uppercase",
-              background: `${cfg.color}25`, color: cfg.accent,
-              border: `1px solid ${cfg.color}40`, backdropFilter: "blur(4px)",
-            }}>
-              {aviso.tipo}
-            </span>
-            <span style={{
-              padding: "4px 12px", borderRadius: 20, fontSize: ".72rem", fontWeight: 600,
-              background: "rgba(255,255,255,.12)", color: "rgba(255,255,255,.8)", backdropFilter: "blur(4px)",
-            }}>
-              {aviso.categoria}
-            </span>
-            {aviso.fijado && (
-              <span style={{ padding: "4px 10px", borderRadius: 20, fontSize: ".72rem", fontWeight: 700, background: "rgba(232,192,96,.85)", color: "#0D2060" }}>
- Fijado
-              </span>
-            )}
-          </div>
+              <div className="ac-copy">
+                <div className="ac-badges">
+                  <span className="ac-badge tipo">{av.tipo}</span>
+                  {av.categoria && <span className="ac-badge">{av.categoria}</span>}
+                  {av.fijado && <span className="ac-badge gold"><Pin size={11} /> Fijado</span>}
+                </div>
+                <h3>{av.titulo}</h3>
+                <p>{av.contenido}</p>
+                <div className="ac-meta">
+                  <span><CalendarDays size={14} /> {fecha(av.createdAt)}</span>
+                  {href && (
+                    <Link href={href} className="ac-cta" tabIndex={activo ? 0 : -1}>
+                      Leer aviso <ArrowRight size={15} />
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </article>
+          )
+        })}
 
-          <h3 style={{ margin: "0 0 8px", fontSize: "1.3rem", fontWeight: 800, color: "#fff", lineHeight: 1.3, textShadow: "0 2px 8px rgba(0,0,0,.4)" }}>
-            {aviso.titulo}
-          </h3>
-
-          <p style={{ margin: "0 0 12px", fontSize: ".85rem", color: "rgba(255,255,255,.75)", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>
-            {aviso.contenido}
-          </p>
-
-          <span style={{ fontSize: ".75rem", color: "rgba(255,255,255,.55)" }}>{fmtFecha(aviso.createdAt)}</span>
-        </div>
-
-        {/* Prev / Next arrows */}
         {total > 1 && (
-          <>
-            <button onClick={prev} aria-label="Aviso anterior" style={{
-              position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)",
-              width: 36, height: 36, borderRadius: "50%", border: "1px solid rgba(255,255,255,.25)",
-              background: "rgba(0,0,0,.35)", backdropFilter: "blur(6px)",
-              color: "#fff", cursor: "pointer", fontSize: 16,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              transition: "background .15s",
-            }}>‹</button>
-            <button onClick={next} aria-label="Aviso siguiente" style={{
-              position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)",
-              width: 36, height: 36, borderRadius: "50%", border: "1px solid rgba(255,255,255,.25)",
-              background: "rgba(0,0,0,.35)", backdropFilter: "blur(6px)",
-              color: "#fff", cursor: "pointer", fontSize: 16,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              transition: "background .15s",
-            }}>›</button>
-          </>
+          <div className="ac-nav">
+            <button type="button" onClick={ant} aria-label="Aviso anterior"><ChevronLeft size={18} /></button>
+            <button type="button" onClick={sig} aria-label="Aviso siguiente"><ChevronRight size={18} /></button>
+          </div>
         )}
-
-        {/* Progress bar */}
-        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 3, background: "rgba(255,255,255,.12)" }}>
-          <div
-            key={`${current}-${paused}`}
-            style={{
-              height: "100%", background: cfg.accent,
-              transition: paused ? "none" : "width 4.5s linear",
-              width: paused ? "0%" : "100%",
-            }}
-          />
-        </div>
       </div>
 
-      {/* Dots */}
       {total > 1 && (
-        <div style={{ display: "flex", justifyContent: "center", gap: 7, marginTop: 12 }}>
-          {avisos.map((_, i) => (
-            <button key={i} onClick={() => goTo(i, i > current ? "right" : "left")} style={{
-              width: i === current ? 22 : 7, height: 7,
-              borderRadius: 4, border: "none", cursor: "pointer", padding: 0,
-              background: i === current ? "#0D2060" : "var(--line)",
-              transition: "width .3s ease, background .2s",
-            }} />
+        <div className="ac-tabs" role="tablist" aria-label="Elegir aviso">
+          {avisos.map((av, i) => (
+            <button
+              key={av.id} type="button" role="tab" aria-selected={i === actual}
+              className={`ac-tab${i === actual ? " on" : ""}`} onClick={() => ir(i)}
+              style={{ ["--t" as any]: colorTipo(av.tipo) }}
+            >
+              <span className="ac-tab__bar">
+                {i === actual && (
+                  <i key={`${av.id}-${actual}`} style={{ animationDuration: `${DURACION}ms`, animationPlayState: pausa ? "paused" : "running" }} onAnimationEnd={sig} />
+                )}
+              </span>
+              <small><b />{av.tipo}</small>
+              <span className="ac-tab__t">{av.titulo}</span>
+            </button>
           ))}
         </div>
       )}
-
-      <style>{`
-        @keyframes slideInR { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
-        @keyframes slideInL { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
-      `}</style>
-    </div>
+    </section>
   )
 }

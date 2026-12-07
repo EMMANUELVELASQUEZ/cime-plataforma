@@ -139,6 +139,7 @@ export default async function DashboardPage() {
           createdAt: a.createdAt.toISOString(),
         }))}
         titulo="Avisos del Colegio"
+        href="/dashboard/avisos"
       />
 
       <div className="hm-grid">
