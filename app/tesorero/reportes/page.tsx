@@ -82,7 +82,7 @@ export default async function ReportesTesoreronPage() {
           </div>
           <div style={{ padding: "24px" }}>
             {/* Bar chart */}
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 160 }}>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 160, overflowX: "auto", overflowY: "hidden" }}>
               {pagosPorMes.map((m, i) => {
                 const h = maxMes > 0 ? Math.round(m.monto / maxMes * 150) : 0
                 const isCurrent = i === hoy.getMonth()

@@ -249,11 +249,11 @@ export default async function CursosPage() {
           </div>
           <div style={{ display: "grid", gap: 8 }}>
             {completados.map(i => (
-              <div key={i.id} style={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: "var(--r)", padding: "14px 18px", display: "flex", gap: 14, alignItems: "center", boxShadow: "var(--shadow-sm)" }}>
+              <div key={i.id} style={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: "var(--r)", padding: "14px 18px", display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", boxShadow: "var(--shadow-sm)" }}>
                 <div style={{ width: 40, height: 40, borderRadius: 9, background: "var(--ok-bg)", color: "var(--ok)", display: "grid", placeItems: "center", flexShrink: 0, border: "1px solid var(--ok-ring)" }}>
                   <Award size={18} strokeWidth={1.75} />
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ flex: "1 1 180px", minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: ".9rem", marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i.curso.titulo}</div>
                   <div style={{ fontSize: ".74rem", color: "var(--muted)", display: "flex", gap: 8 }}>
                     <span>{i.curso.horas} h</span>

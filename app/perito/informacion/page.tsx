@@ -186,7 +186,7 @@ export default async function PeritoInformacionPage() {
       </div>
 
       {/* Grid de contenido  */}
-      <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 20, alignItems: "start" }}>
+      <div className="pi-grid" style={{ display: "grid", gap: 20, alignItems: "start" }}>
 
         {/* COLUMNA IZQUIERDA  */}
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

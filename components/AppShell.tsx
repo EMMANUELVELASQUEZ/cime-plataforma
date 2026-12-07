@@ -595,7 +595,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
       {/* Mobile sidebar  */}
       <aside className={cn(
         "fixed inset-y-0 left-0 z-50 w-72 flex flex-col overflow-hidden lg:hidden",
-        "border-r border-white/[.05] relative",
+        "border-r border-white/[.05]",
         "transition-transform duration-[240ms] ease-[cubic-bezier(.22,1,.36,1)]",
         mobileOpen ? "translate-x-0" : "-translate-x-full"
       )} style={{ background: "#070F1C", boxShadow: mobileOpen ? "4px 0 40px rgba(0,0,0,.4)" : "none" }}>
