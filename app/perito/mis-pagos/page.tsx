@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import MisPagosView from "./MisPagosView"
 import TarifasVigentes from "@/components/TarifasVigentes"
+import MisFacturas from "@/components/MisFacturas"
 
 export const dynamic = "force-dynamic"
 
@@ -44,6 +45,7 @@ export default async function MisPagosPage() {
       numeroPerito={dbUser?.numeroPerito ?? null}
     >
       <TarifasVigentes planes={planes} href="/perito/planes" />
+      <MisFacturas usuarioId={userId} />
     </MisPagosView>
   )
 }

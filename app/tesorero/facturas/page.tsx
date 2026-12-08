@@ -1,101 +1,78 @@
 import { prisma } from "@/lib/prisma"
-import { Receipt, FileText, Wallet } from "lucide-react"
-import { TesHero, TesKpi } from "@/components/tesoreria/TesUI"
+import { auth } from "@/lib/auth"
+import { redirect } from "next/navigation"
+import { Receipt } from "lucide-react"
+import { TesHero } from "@/components/tesoreria/TesUI"
+import { SELECT_FACTURA, filaFactura } from "@/lib/librosServer"
+import { claveMiembro } from "@/lib/libros"
+import { ymd } from "@/lib/tesoreria"
+import LibroFacturas, { type DatosFiscales, type PagoFacturable } from "./LibroFacturas"
 
 export const dynamic = "force-dynamic"
 
-function fmt(n: number) {
-  return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n)
-}
+const fmt = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n)
 
-export default async function FacturasTesoreronPage() {
-  // Pagos pagados = comprobantes / facturas
-  const comprobantes = await prisma.pago.findMany({
-    where: { estado: "PAGADO", comprobante: { not: null } },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true, folio: true, concepto: true, monto: true, comprobante: true, createdAt: true,
-      usuario: { select: { nombre: true, correo: true, numeroColegiado: true, numeroPerito: true } },
-    },
-  })
+export default async function FacturasTesoreriaPage({ searchParams }: { searchParams: { anio?: string; pago?: string; factura?: string } }) {
+  const role = ((await auth())?.user as any)?.role
+  if (role !== "ADMIN" && role !== "CONTADOR_TESORERO") redirect("/")
 
-  const totalFacturado = comprobantes.reduce((s, c) => s + c.monto, 0)
+  const anios = (await prisma.$queryRaw<{ a: number }[]>`SELECT DISTINCT EXTRACT(YEAR FROM "fechaEmision" AT TIME ZONE 'America/Mexico_City')::int AS a FROM "Factura" ORDER BY a DESC`).map(r => r.a)
+  const pedido = Number(searchParams.anio)
+  const anio = pedido >= 2000 && pedido <= 2100 ? pedido : null
+  const where = anio ? { fechaEmision: { gte: new Date(`${anio}-01-01T06:00:00Z`), lt: new Date(`${anio + 1}-01-01T06:00:00Z`) } } : {}
+
+  const [facturas, pagos, miembros, previas] = await Promise.all([
+    prisma.factura.findMany({ where, orderBy: [{ fechaEmision: "desc" }, { serie: "asc" }, { folio: "desc" }], select: SELECT_FACTURA }),
+    // Pagos que se pueden ligar: todos los no cancelados (los ya facturados se marcan)
+    prisma.pago.findMany({
+      where: { estado: { not: "CANCELADO" } }, orderBy: { createdAt: "desc" }, take: 1500,
+      select: {
+        id: true, folio: true, concepto: true, monto: true, estado: true, createdAt: true, usuarioId: true,
+        usuario: { select: { nombre: true, rol: true, numeroColegiado: true, numeroPerito: true, numeroHoja: true } },
+        facturas: { where: { estado: { not: "CANCELADA" } }, select: { id: true } },
+      },
+    }),
+    prisma.usuario.findMany({
+      where: { rol: { in: ["COLEGIADO", "PERITO"] } }, orderBy: { nombre: "asc" },
+      select: { id: true, nombre: true, rol: true, numeroColegiado: true, numeroPerito: true, numeroHoja: true },
+    }),
+    // Datos fiscales de la última factura de cada miembro, para sugerirlos en la siguiente
+    prisma.factura.findMany({
+      where: { usuarioId: { not: null } }, orderBy: { createdAt: "desc" }, distinct: ["usuarioId"],
+      select: { usuarioId: true, rfc: true, razonSocial: true, regimen: true, codigoPostal: true, usoCfdi: true },
+    }),
+  ])
+
+  const filas = facturas.map(filaFactura)
+  const vigentes = filas.filter(f => f.estado === "EMITIDA")
+  const pagosOpc: PagoFacturable[] = pagos.map(p => ({
+    id: p.id, folio: p.folio, concepto: p.concepto, monto: p.monto, estado: p.estado, fecha: ymd(p.createdAt),
+    usuarioId: p.usuarioId, miembro: p.usuario.nombre, clave: claveMiembro(p.usuario), facturado: p.facturas.length > 0,
+  }))
+  const fiscales: Record<string, DatosFiscales> = Object.fromEntries(previas.map(f => [f.usuarioId!, { rfc: f.rfc, razonSocial: f.razonSocial, regimen: f.regimen, codigoPostal: f.codigoPostal, usoCfdi: f.usoCfdi }]))
 
   return (
     <>
       <TesHero
-        eyebrow="Tesorería · Comprobantes"
-        title="Facturas y"
-        highlight="comprobantes"
-        sub={`${comprobantes.length} comprobante${comprobantes.length !== 1 ? "s" : ""} registrados`}
+        eyebrow="Tesorería · Facturación"
+        title="Libro de"
+        highlight="facturas"
+        sub={`${filas.length} factura${filas.length !== 1 ? "s" : ""}${anio ? ` en ${anio}` : ""} · ${vigentes.length} emitidas · sube el XML del SAT y la fila se llena sola`}
         icon={<Receipt size={26} strokeWidth={1.6} />}
-        figure={fmt(totalFacturado)}
-        figureLabel="Total facturado"
+        figure={fmt(vigentes.reduce((s, f) => s + f.total, 0))}
+        figureLabel={anio ? `Facturado ${anio}` : "Total facturado (emitidas)"}
       />
-
-      <div className="tes-kpis">
-        <TesKpi label="Comprobantes"    value={comprobantes.length} sub="Pagos con archivo adjunto" tone="info" icon={<FileText size={17} strokeWidth={1.9} />} />
-        <TesKpi label="Total facturado" value={fmt(totalFacturado)} sub="Suma de comprobantes"      tone="ok"   icon={<Wallet size={17} strokeWidth={1.9} />} />
-      </div>
-
-      {comprobantes.length === 0 ? (
-        <div className="card">
-          <div className="empty" style={{ padding: "80px 24px" }}>
-            <svg className="ico lg" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 8v-3a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-9a2 2 0 0 1 -2 -2v-2" /><path d="M3 12l3 3l3 -3" /><path d="M6 15v-9" /></svg>
-            <b>Sin comprobantes aún</b>
-            <span>Los comprobantes se muestran cuando un pago incluye archivo adjunto.</span>
-          </div>
-        </div>
-      ) : (
-        <div className="card" style={{ padding: 0 }}>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Folio</th>
-                  <th>Miembro</th>
-                  <th>Concepto</th>
-                  <th style={{ textAlign: "right" }}>Monto</th>
-                  <th>Fecha</th>
-                  <th>Comprobante</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comprobantes.map(c => (
-                  <tr key={c.id}>
-                    <td className="mono" style={{ fontSize: ".78rem" }}>{c.folio}</td>
-                    <td>
-                      <div style={{ fontWeight: 500, fontSize: ".9rem" }}>{c.usuario.nombre}</div>
-                      <div style={{ fontSize: ".75rem", color: "var(--muted)" }}>
-                        {c.usuario.numeroColegiado
-                          ? `CIME-VER-${c.usuario.numeroColegiado}`
-                          : c.usuario.numeroPerito
-                          ? `CIME-PER-${c.usuario.numeroPerito}`
-                          : c.usuario.correo}
-                      </div>
-                    </td>
-                    <td style={{ color: "var(--muted)", fontSize: ".87rem" }}>{c.concepto}</td>
-                    <td style={{ textAlign: "right", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{fmt(c.monto)}</td>
-                    <td style={{ fontSize: ".8rem", color: "var(--muted)" }}>
-                      {new Date(c.createdAt).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" })}
-                    </td>
-                    <td>
-                      {c.comprobante ? (
-                        <a href={`/api/pagos/${c.id}/comprobante`} target="_blank" rel="noopener noreferrer" className="btn sm navy">
-                          <svg className="ico sm" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></svg>
- Ver
-                        </a>
-                      ) : (
-                        <span className="muted" style={{ fontSize: ".8rem" }}>—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <LibroFacturas
+        key={anio ?? "todos"}
+        filas={filas}
+        pagos={pagosOpc}
+        miembros={miembros.map(m => ({ id: m.id, nombre: m.nombre, clave: claveMiembro(m) }))}
+        fiscales={fiscales}
+        anio={anio}
+        anios={anios}
+        pagoInicial={pagosOpc.some(p => p.id === searchParams.pago) ? searchParams.pago! : null}
+        facturaInicial={searchParams.factura ?? null}
+      />
     </>
   )
 }

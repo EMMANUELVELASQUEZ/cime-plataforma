@@ -32,6 +32,7 @@ model Usuario {
 
   inscripciones        InscripcionCurso[]
   pagos                Pago[]
+  facturas             Factura[]
   expediente           Expediente?
   solicitudes          SolicitudPlan[]
   mensajes             Mensaje[]
@@ -288,8 +289,9 @@ model Pago {
   vencimiento DateTime?
   createdAt   DateTime  @default(now())
 
-  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  curso   Curso?  @relation(fields: [cursoId], references: [id], onDelete: SetNull)
+  usuario  Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  curso    Curso?    @relation(fields: [cursoId], references: [id], onDelete: SetNull)
+  facturas Factura[]
 
   @@index([usuarioId, createdAt])
   @@index([estado])
@@ -610,4 +612,54 @@ model BitacoraCambio {
 
   @@index([peritoId, createdAt])
   @@index([createdAt])
+}
+
+/// Libro de facturas (CFDI) que lleva Tesorería; se edita tipo Excel desde /tesorero/facturas.
+model Factura {
+  id           String   @id @default(cuid())
+  serie        String    @default("")
+  folio        String
+  uuid         String?  @unique
+  fechaEmision DateTime
+  usuarioId    String?
+  rfc          String
+  razonSocial  String
+  regimen      String?
+  codigoPostal String?
+  usoCfdi      String   @default("G03")
+  metodoPago   String   @default("PUE")
+  formaPago    String   @default("03")
+  concepto     String
+  subtotal     Float    @default(0)
+  iva          Float    @default(0)
+  total        Float    @default(0)
+  estado       String   @default("PENDIENTE")
+  pagoId       String?
+  notas        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  usuario  Usuario?         @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  pago     Pago?            @relation(fields: [pagoId], references: [id], onDelete: SetNull)
+  archivos ArchivoFactura[]
+
+  @@unique([serie, folio])
+  @@index([fechaEmision])
+  @@index([usuarioId])
+  @@index([pagoId])
+}
+
+/// PDF y XML de cada factura (se guardan en la base porque producción no tiene almacenamiento de archivos).
+model ArchivoFactura {
+  id        String   @id @default(cuid())
+  facturaId String
+  tipo      String
+  nombre    String
+  mime      String
+  bytes     Int
+  datos     Bytes
+  createdAt DateTime @default(now())
+  factura   Factura  @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+
+  @@unique([facturaId, tipo])
 }
