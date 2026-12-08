@@ -3289,3 +3289,41 @@ a.au-item:hover { border-color: color-mix(in srgb, var(--t) 45%, var(--line)); b
 .hx[data-off] *, .hx[data-off] *::before, .hx[data-off] *::after,
 .ac.is-off *, .ac.is-off *::before, .ac.is-off *::after { animation-play-state: paused !important; }
 .hx, .ac-stage { contain: layout paint; }
+
+/* ═══ Recordatorio de pago (cobranza) ═════════════════════════════════ */
+.rp { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 20px; background: var(--surface-2); border-top: 1px solid var(--line); }
+.rp-status { flex: 1; min-width: 180px; display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); }
+.rp-status.ok { color: var(--ok); font-weight: 600; }
+.rp-status.bad { color: var(--bad); font-weight: 600; }
+.rp-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.rp-ghost {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 8px;
+  font-size: .78rem; font-weight: 600; color: var(--fg-2); text-decoration: none;
+  background: var(--surface); border: 1px solid var(--line);
+  transition: color .2s, border-color .2s, background .2s, transform .2s;
+}
+.rp-ghost:hover { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); transform: translateY(-1px); }
+.rp-ghost.wa:hover { color: #128C4A; border-color: rgba(37,211,102,.5); background: rgba(37,211,102,.08); }
+.rp-ghost:focus-visible, .rp-main:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.rp-main { min-width: 168px; justify-content: center; transition: background .2s, transform .15s; }
+.rp-main:active:not(:disabled) { transform: scale(.98); }
+.rp-main:disabled { cursor: default; opacity: 1; }
+.rp-main.done { background: var(--ok); border-color: var(--ok); }
+.rp-spin { animation: rp-spin .8s linear infinite; }
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) {
+  .rp-actions { width: 100%; }
+  .rp-main { flex: 1; min-width: 0; }
+  .rp-ghost span { display: none; }
+}
+
+/* ═══ Inicio de tesorería: pagos recientes + eventos ══════════════════ */
+.tes-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.tes-bottom > .card { min-width: 0; }
+.tes-events { min-width: 0; }
+.tes-events__empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 18px; text-align: center; color: var(--muted); }
+.tes-events__empty svg { color: var(--muted-2); margin-bottom: 4px; }
+.tes-events__empty b { color: var(--fg); font-size: .9rem; }
+.tes-events__empty span { font-size: .8rem; }
+@media (max-width: 1100px) { .tes-bottom { grid-template-columns: minmax(0, 1fr); } }
+.tes-events .hm-sec__h h2 { margin: 0; font-family: var(--f-body); }

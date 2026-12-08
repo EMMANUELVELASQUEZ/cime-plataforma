@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma"
 import { TrendingUp, AlertTriangle, Users, CircleDollarSign } from "lucide-react"
 import { TesHero, TesKpi } from "@/components/tesoreria/TesUI"
+import RecordatorioPago from "@/components/tesoreria/RecordatorioPago"
+import { PREFIJO_RECORDATORIO } from "@/lib/recordatorio"
 
 export const dynamic = "force-dynamic"
 
@@ -30,6 +32,17 @@ export default async function CobranzaTesoreronPage() {
     },
     orderBy: { nombre: "asc" },
   })
+
+  // Último recordatorio enviado por el portal a cada miembro
+  const recordatorios = miembrosConPendientes.length
+    ? await prisma.mensaje.findMany({
+        where: { usuarioId: { in: miembrosConPendientes.map(m => m.id) }, deAdmin: true, contenido: { startsWith: PREFIJO_RECORDATORIO } },
+        orderBy: { createdAt: "desc" },
+        distinct: ["usuarioId"],
+        select: { usuarioId: true, createdAt: true },
+      })
+    : []
+  const ultimoRec = new Map(recordatorios.map(r => [r.usuarioId, r.createdAt.toISOString()]))
 
   const totalDeuda = miembrosConPendientes.reduce((sum, m) =>
     sum + m.pagos.reduce((s, p) => s + p.monto, 0), 0
@@ -132,17 +145,11 @@ export default async function CobranzaTesoreronPage() {
                   ))}
                 </div>
 
-                {/* Contact action */}
-                <div style={{ padding: "10px 20px", background: "var(--surface-2)", display: "flex", gap: 8, alignItems: "center" }}>
-                  <span style={{ fontSize: ".8rem", color: "var(--muted)", flex: 1 }}>
-                    {m.correo}{m.telefono ? ` · ${m.telefono}` : ""}
-                  </span>
-                  <a href={`mailto:${m.correo}?subject=Recordatorio de pago pendiente - CIME Veracruz&body=Estimado/a ${m.nombre},%0D%0A%0D%0ALe recordamos que tiene pagos pendientes con el Colegio de Ingenieros Mecánicos y Eléctricos de Veracruz.%0D%0A%0D%0ATotal adeudado: ${fmt(totalMiembro)}%0D%0A%0D%0APor favor, regularice su situación a la brevedad.%0D%0A%0D%0AAtentamente,%0D%0ACIME Veracruz`}
-                    className="btn sm navy">
-                    <svg className="ico sm" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z" /><path d="M3 7l9 6l9 -6" /></svg>
- Recordatorio
-                  </a>
-                </div>
+                {/* Acciones de cobranza */}
+                <RecordatorioPago
+                  usuarioId={m.id} nombre={m.nombre} correo={m.correo} telefono={m.telefono}
+                  total={fmt(totalMiembro)} ultimo={ultimoRec.get(m.id) ?? null}
+                />
               </div>
             )
           })}
