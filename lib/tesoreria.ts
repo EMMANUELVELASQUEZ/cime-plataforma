@@ -72,7 +72,7 @@ export async function cargarCorte(desde: string, hasta: string) {
   const [y2, m2] = hasta.split("-").map(Number)
   const k1 = y1 * 12 + m1, k2 = y2 * 12 + m2
 
-  const [pagos, vencimientos, movsRaw, eventos] = await Promise.all([
+  const [pagos, vencimientos, movsRaw, eventos, egresos] = await Promise.all([
     prisma.pago.findMany({
       where: { createdAt: { gte, lt }, estado: { not: "CANCELADO" } },
       orderBy: { createdAt: "asc" },
@@ -95,6 +95,11 @@ export async function cargarCorte(desde: string, hasta: string) {
       include: { usuario: { select: { id: true, nombre: true, numeroPerito: true } } },
     }),
     prisma.evento.findMany({ where: { fecha: { gte, lt } }, orderBy: { fecha: "asc" } }),
+    prisma.egreso.findMany({
+      where: { fecha: { gte, lt }, estado: { not: "CANCELADO" } },
+      orderBy: { fecha: "asc" },
+      select: { id: true, fecha: true, categoria: true, concepto: true, proveedor: true, rfc: true, formaPago: true, referencia: true, subtotal: true, iva: true, total: true, estado: true, uuid: true },
+    }),
   ])
 
   // Movimientos sin mes cuentan solo si el periodo abarca el año completo.
@@ -109,7 +114,7 @@ export async function cargarCorte(desde: string, hasta: string) {
   const totPeritos = movsSuman.reduce((s, m) => s + (m.total ?? 0), 0)
 
   return {
-    desde, hasta, pagos, vencimientos, movimientos, eventos,
+    desde, hasta, pagos, vencimientos, movimientos, eventos, egresos,
     totales: {
       cobrado: sum(cobrado),
       operacionesCobradas: cobrado.length,
@@ -119,8 +124,29 @@ export async function cargarCorte(desde: string, hasta: string) {
       peritos: totPeritos,
       movimientosPeritos: movsSuman.length,
       ingresos: sum(cobrado) + totPeritos,
+      egresos: egresos.filter(e => e.estado === "PAGADO").reduce((s, e) => s + e.total, 0),
+      egresosPendientes: egresos.filter(e => e.estado === "PENDIENTE").reduce((s, e) => s + e.total, 0),
+      balance: sum(cobrado) + totPeritos - egresos.filter(e => e.estado === "PAGADO").reduce((s, e) => s + e.total, 0),
     },
   }
 }
 
 export type Corte = Awaited<ReturnType<typeof cargarCorte>>
+
+/**
+ * Ingresos y egresos por mes («AAAA-MM») para balances. Ingresos = pagos PAGADO + movimientos contables del libro de peritos
+ * (los movimientos sin mes se registran como «AAAA-00»: cuentan en el año, no en un mes). Egresos = gastos PAGADO.
+ */
+export async function flujoPorMes(anio?: number | null) {
+  const [pagos, movs, egresos] = await Promise.all([
+    prisma.$queryRaw<{ k: string; t: number }[]>`SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${TZ}, 'YYYY-MM') AS k, SUM(monto)::float AS t FROM "Pago" WHERE estado = 'PAGADO' GROUP BY 1`,
+    prisma.movimientoPerito.groupBy({ by: ["anio", "mes"], where: { contabilizar: true, ...(anio ? { anio } : {}) }, _sum: { total: true } }),
+    prisma.$queryRaw<{ k: string; t: number }[]>`SELECT to_char("fecha" AT TIME ZONE 'UTC' AT TIME ZONE ${TZ}, 'YYYY-MM') AS k, SUM(total)::float AS t FROM "Egreso" WHERE estado = 'PAGADO' GROUP BY 1`,
+  ])
+  const ingresos: Record<string, number> = {}, gastos: Record<string, number> = {}
+  const suma = (o: Record<string, number>, k: string, v: number) => { if (!anio || k.startsWith(String(anio))) o[k] = Math.round(((o[k] ?? 0) + v) * 100) / 100 }
+  for (const p of pagos) suma(ingresos, p.k, Number(p.t))
+  for (const m of movs) suma(ingresos, `${m.anio}-${String(m.mes ?? 0).padStart(2, "0")}`, m._sum.total ?? 0)
+  for (const e of egresos) suma(gastos, e.k, Number(e.t))
+  return { ingresos, egresos: gastos }
+}

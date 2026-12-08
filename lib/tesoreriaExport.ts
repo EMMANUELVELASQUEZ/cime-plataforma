@@ -27,8 +27,8 @@ function hojaResumen(wb: ExcelJS.Workbook, c: Corte, quien: string) {
     pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: .5, right: .5, top: .6, bottom: .6, header: .3, footer: .3 } },
     headerFooter: { oddFooter: "&LCIME Veracruz · Tesorería&RPágina &P de &N" },
   })
-  ws.columns = [{ width: 30 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }]
-  titulo(ws, "A1:E1", "CIME VERACRUZ  |  CORTE DE TESORERÍA", `Periodo ${etiquetaPeriodo(c)} · generado el ${hoyLargo()}${quien ? ` por ${quien}` : ""}`)
+  ws.columns = [{ width: 30 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }]
+  titulo(ws, "A1:G1", "CIME VERACRUZ  |  CORTE DE TESORERÍA", `Periodo ${etiquetaPeriodo(c)} · generado el ${hoyLargo()}${quien ? ` por ${quien}` : ""}`)
 
   // Indicadores
   const t = c.totales
@@ -38,28 +38,30 @@ function hojaResumen(wb: ExcelJS.Workbook, c: Corte, quien: string) {
     ["TOTAL INGRESOS", t.ingresos, NAVY],
     ["Por cobrar", t.pendiente, "FF906012"],
     ["Vencido", t.vencido, BAD],
+    ["Egresos pagados", t.egresos, BAD],
+    ["BALANCE", t.balance, t.balance >= 0 ? OK : BAD],
   ]
   ws.getRow(4).height = 20
   ws.getRow(5).height = 28
   kpis.forEach(([l, v, color], i) => {
     const a = ws.getCell(4, i + 1), b = ws.getCell(5, i + 1)
     a.value = l; a.font = { bold: true, size: 9, color: { argb: GOLD } }; a.fill = fill(NAVY); a.alignment = { horizontal: "center", vertical: "middle", wrapText: true }
-    b.value = v; b.numFmt = MONEY; b.font = { bold: true, size: i === 2 ? 15 : 13, color: { argb: color } }
-    b.fill = fill(i === 2 ? GOLD_SOFT : "FFFFFFFF"); b.alignment = { horizontal: "center", vertical: "middle" }
+    b.value = v; b.numFmt = MONEY; b.font = { bold: true, size: i === 2 || i === 6 ? 15 : 13, color: { argb: color } }
+    b.fill = fill(i === 2 || i === 6 ? GOLD_SOFT : "FFFFFFFF"); b.alignment = { horizontal: "center", vertical: "middle" }
     b.border = { bottom: { style: "medium", color: { argb: GOLD } }, left: { style: "thin", color: { argb: "FFD9DEE8" } }, right: { style: "thin", color: { argb: "FFD9DEE8" } } }
   })
   const nota = ws.getCell("A6")
-  ws.mergeCells("A6:E6")
+  ws.mergeCells("A6:G6")
   const pl = (n: number, s: string, p = s + "s") => `${n} ${n === 1 ? s : p}`
-  nota.value = `${pl(t.operacionesCobradas, "pago cobrado", "pagos cobrados")} · ${pl(t.movimientosPeritos, "movimiento de peritos contabilizado", "movimientos de peritos contabilizados")} · ${pl(c.vencimientos.length, "vencimiento")} en el periodo · ${pl(c.eventos.length, "evento")}`
+  nota.value = `${pl(t.operacionesCobradas, "pago cobrado", "pagos cobrados")} · ${pl(t.movimientosPeritos, "movimiento de peritos contabilizado", "movimientos de peritos contabilizados")} · ${pl(c.vencimientos.length, "vencimiento")} en el periodo · ${pl(c.eventos.length, "evento")} · ${pl(c.egresos.length, "gasto")}`
   nota.font = { italic: true, size: 9, color: { argb: MUTED } }
 
   // Ingresos por mes
   let r = 8
-  ws.mergeCells(`A${r}:E${r}`)
-  const s1 = ws.getCell(`A${r}`); s1.value = "INGRESOS POR MES"; s1.font = { bold: true, size: 11, color: { argb: NAVY } }
+  ws.mergeCells(`A${r}:G${r}`)
+  const s1 = ws.getCell(`A${r}`); s1.value = "INGRESOS, EGRESOS Y BALANCE POR MES"; s1.font = { bold: true, size: 11, color: { argb: NAVY } }
   r++
-  const h = ws.getRow(r); h.values = ["Mes", "Pagos cobrados", "Peritos (libro)", "Total ingresos", "Por cobrar"]; encabezado(h, 1, 5)
+  const h = ws.getRow(r); h.values = ["Mes", "Pagos cobrados", "Peritos (libro)", "Total ingresos", "Por cobrar", "Egresos pagados", "Balance"]; encabezado(h, 1, 7)
   const meses: { k: number; anio: number; mes: number }[] = []
   for (let k = Number(c.desde.slice(0, 4)) * 12 + Number(c.desde.slice(5, 7)) - 1; k <= Number(c.hasta.slice(0, 4)) * 12 + Number(c.hasta.slice(5, 7)) - 1; k++)
     meses.push({ k, anio: Math.floor(k / 12), mes: (k % 12) + 1 })
@@ -69,14 +71,17 @@ function hojaResumen(wb: ExcelJS.Workbook, c: Corte, quien: string) {
     const cob = c.pagos.filter(p => p.estado === "PAGADO" && deMes(p.createdAt)).reduce((s, p) => s + p.monto, 0)
     const pen = c.pagos.filter(p => p.estado !== "PAGADO" && deMes(p.createdAt)).reduce((s, p) => s + p.monto, 0)
     const per = c.movimientos.filter(x => x.contabilizar && x.anio === m.anio && x.mes === m.mes).reduce((s, x) => s + (x.total ?? 0), 0)
-    const row = ws.addRow([`${MESES[m.mes - 1]} ${m.anio}`, cob, per, null, pen])
+    const egr = c.egresos.filter(e => e.estado === "PAGADO" && deMes(e.fecha)).reduce((s, e) => s + e.total, 0)
+    const row = ws.addRow([`${MESES[m.mes - 1]} ${m.anio}`, cob, per, null, pen, egr, null])
     row.getCell(4).value = { formula: `B${row.number}+C${row.number}`, result: cob + per }
-    cuerpo(row, 1, 5, i % 2 === 1, [2, 3, 4, 5])
+    row.getCell(7).value = { formula: `D${row.number}-F${row.number}`, result: cob + per - egr }
+    cuerpo(row, 1, 7, i % 2 === 1, [2, 3, 4, 5, 6, 7])
     row.getCell(4).font = { bold: true, color: { argb: NAVY } }
+    row.getCell(7).font = { bold: true, color: { argb: cob + per - egr >= 0 ? OK : BAD } }
   })
   const ult = primero + meses.length - 1
-  const tot = ws.addRow(["TOTAL", { formula: `SUM(B${primero}:B${ult})` }, { formula: `SUM(C${primero}:C${ult})` }, { formula: `SUM(D${primero}:D${ult})` }, { formula: `SUM(E${primero}:E${ult})` }])
-  totalFila(tot, 1, 5, [2, 3, 4, 5])
+  const tot = ws.addRow(["TOTAL", ...["B", "C", "D", "E", "F", "G"].map(L => ({ formula: `SUM(${L}${primero}:${L}${ult})` }))])
+  totalFila(tot, 1, 7, [2, 3, 4, 5, 6, 7])
 
   // Por concepto
   r = tot.number + 2
@@ -162,6 +167,25 @@ function hojaPeritos(wb: ExcelJS.Workbook, c: Corte) {
   ws.autoFilter = { from: "A3", to: `I${b}` }
 }
 
+function hojaEgresos(wb: ExcelJS.Workbook, c: Corte) {
+  const ws = wb.addWorksheet("EGRESOS", { views: [{ state: "frozen", ySplit: 3 }], properties: { tabColor: { argb: BAD } }, pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } })
+  ws.columns = [{ width: 13 }, { width: 28 }, { width: 34 }, { width: 16 }, { width: 44 }, { width: 14 }, { width: 13 }, { width: 14 }, { width: 13 }, { width: 38 }]
+  titulo(ws, "A1:J1", `EGRESOS · ${etiquetaPeriodo(c).toUpperCase()}`)
+  const h = ws.getRow(3); h.values = ["Fecha", "Categoría", "Proveedor", "RFC", "Concepto", "Subtotal", "IVA", "Total", "Estado", "Folio fiscal (UUID)"]; encabezado(h, 1, 10)
+  c.egresos.forEach((e, i) => {
+    const row = ws.addRow([fechaCorta(ymd(e.fecha)), e.categoria, e.proveedor, e.rfc ?? "", e.concepto, e.subtotal, e.iva, e.total, e.estado, e.uuid ?? ""])
+    cuerpo(row, 1, 10, i % 2 === 1, [6, 7, 8])
+    estadoCelda(row.getCell(9), e.estado)
+  })
+  const a = 4, b = 3 + Math.max(1, c.egresos.length)
+  if (!c.egresos.length) ws.addRow(["Sin gastos en el periodo"]).getCell(1).font = { italic: true, color: { argb: MUTED } }
+  const tot = ws.addRow(["", "", "", "", "TOTAL PAGADO", { formula: `SUMIF(I${a}:I${b},"PAGADO",F${a}:F${b})` }, { formula: `SUMIF(I${a}:I${b},"PAGADO",G${a}:G${b})` }, { formula: `SUMIF(I${a}:I${b},"PAGADO",H${a}:H${b})` }, "", ""])
+  totalFila(tot, 1, 10, [6, 7, 8])
+  const pen = ws.addRow(["", "", "", "", "POR PAGAR", "", "", { formula: `SUMIF(I${a}:I${b},"PENDIENTE",H${a}:H${b})` }, "", ""])
+  totalFila(pen, 1, 10, [8]); pen.getCell(8).font = { bold: true, color: { argb: BAD } }
+  ws.autoFilter = { from: "A3", to: `J${b}` }
+}
+
 function hojaCalendario(wb: ExcelJS.Workbook, c: Corte) {
   const ws = wb.addWorksheet("CALENDARIO", { views: [{ state: "frozen", ySplit: 3 }], properties: { tabColor: { argb: NAVY2 } } })
   ws.columns = [{ width: 14 }, { width: 12 }, { width: 15 }, { width: 12 }, { width: 16 }, { width: 46 }, { width: 46 }]
@@ -198,6 +222,7 @@ export async function generarCorte(c: Corte, quien = "") {
   hojaResumen(wb, c, quien)
   hojaPagos(wb, c)
   hojaPeritos(wb, c)
+  hojaEgresos(wb, c)
   hojaCalendario(wb, c)
   return Buffer.from(await wb.xlsx.writeBuffer())
 }

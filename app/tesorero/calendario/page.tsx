@@ -1,6 +1,6 @@
 import Link from "next/link"
 import {
-  CalendarDays, ChevronLeft, ChevronRight, FileSpreadsheet, ClipboardPen, Wallet, Hourglass, AlertTriangle, Award, Clock, MapPin,
+  CalendarDays, ChevronLeft, ChevronRight, FileSpreadsheet, ClipboardPen, Wallet, Hourglass, Award, Clock, MapPin, ArrowDownCircle,
 } from "lucide-react"
 import { TesHero, TesKpi } from "@/components/tesoreria/TesUI"
 import { cargarCorte, limitesMes, money, ymd, sumarDias, fechaLarga, MESES, esYmd } from "@/lib/tesoreria"
@@ -23,15 +23,16 @@ export default async function CalendarioTesoreriaPage({ searchParams }: { search
   const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`
 
   // Índice por día
-  type Dia = { cobrado: number; nCobrado: number; pendiente: number; vence: number; nVence: number; eventos: number }
+  type Dia = { cobrado: number; nCobrado: number; pendiente: number; vence: number; nVence: number; eventos: number; gasto: number }
   const porDia = new Map<string, Dia>()
-  const get = (k: string) => porDia.get(k) ?? (porDia.set(k, { cobrado: 0, nCobrado: 0, pendiente: 0, vence: 0, nVence: 0, eventos: 0 }), porDia.get(k)!)
+  const get = (k: string) => porDia.get(k) ?? (porDia.set(k, { cobrado: 0, nCobrado: 0, pendiente: 0, vence: 0, nVence: 0, eventos: 0, gasto: 0 }), porDia.get(k)!)
   for (const p of c.pagos) {
     const d = get(ymd(p.createdAt))
     if (p.estado === "PAGADO") { d.cobrado += p.monto; d.nCobrado++ } else d.pendiente += p.monto
   }
   for (const p of c.vencimientos) if (p.vencimiento) { const d = get(ymd(p.vencimiento)); d.vence += p.monto; d.nVence++ }
   for (const e of c.eventos) get(ymd(e.fecha)).eventos++
+  for (const e of c.egresos) if (e.estado === "PAGADO") get(ymd(e.fecha)).gasto += e.total
   const maxDia = Math.max(1, ...Array.from(porDia.values()).map(d => d.cobrado))
 
   // Retícula lunes-domingo
@@ -45,6 +46,7 @@ export default async function CalendarioTesoreriaPage({ searchParams }: { search
     pagos: c.pagos.filter(p => ymd(p.createdAt) === dia),
     vencen: c.vencimientos.filter(p => p.vencimiento && ymd(p.vencimiento) === dia),
     eventos: c.eventos.filter(e => ymd(e.fecha) === dia),
+    egresos: c.egresos.filter(e => ymd(e.fecha) === dia),
   } : null
   const href = (q: Record<string, string>) => `?${new URLSearchParams(q).toString()}`
   const excel = dia ? `/api/tesoreria/corte?desde=${dia}&hasta=${dia}` : `/api/tesoreria/corte?desde=${desde}&hasta=${hasta}`
@@ -65,7 +67,7 @@ export default async function CalendarioTesoreriaPage({ searchParams }: { search
         <TesKpi label="Cobrado en el mes" value={money(t.cobrado)} sub={`${t.operacionesCobradas} pago${t.operacionesCobradas !== 1 ? "s" : ""}`} tone="ok" icon={<Wallet size={17} strokeWidth={1.9} />} />
         <TesKpi label="Peritos (libro)" value={money(t.peritos)} sub={`${t.movimientosPeritos} movimiento${t.movimientosPeritos !== 1 ? "s" : ""}`} tone="gold" icon={<Award size={17} strokeWidth={1.9} />} />
         <TesKpi label="Vence este mes" value={money(t.porVencer)} sub={`${c.vencimientos.length} pago${c.vencimientos.length !== 1 ? "s" : ""} por cobrar`} tone={c.vencimientos.length ? "warn" : "mute"} icon={<Hourglass size={17} strokeWidth={1.9} />} />
-        <TesKpi label="Vencido" value={money(t.vencido)} sub="Registrado en el mes" tone={t.vencido ? "bad" : "mute"} icon={<AlertTriangle size={17} strokeWidth={1.9} />} />
+        <TesKpi label="Egresos del mes" value={money(t.egresos)} sub={`Balance ${money(t.balance)}`} tone={t.egresos ? "bad" : "mute"} icon={<ArrowDownCircle size={17} strokeWidth={1.9} />} />
       </div>
 
       <div className="cal-layout">
@@ -78,7 +80,7 @@ export default async function CalendarioTesoreriaPage({ searchParams }: { search
               {mes !== hoy.slice(0, 7) && <Link className="btn sm ghost" href="?" scroll={false}>Hoy</Link>}
             </div>
             <div className="cal-legend">
-              <span><i className="ok" />Cobrado</span><span><i className="warn" />Vence</span><span><i className="info" />Evento</span>
+              <span><i className="ok" />Cobrado</span><span><i className="warn" />Vence</span><span><i className="info" />Evento</span><span><i className="bad" />Gasto</span>
             </div>
           </header>
 
@@ -101,6 +103,7 @@ export default async function CalendarioTesoreriaPage({ searchParams }: { search
                     {info?.nVence ? <em className="warn">{info.nVence} vence</em> : null}
                     {info?.pendiente ? <em className="mute">{compacto(info.pendiente)} pend.</em> : null}
                     {info?.eventos ? <em className="info">{info.eventos} evento{info.eventos !== 1 ? "s" : ""}</em> : null}
+                    {info?.gasto ? <em className="bad">−{compacto(info.gasto)}</em> : null}
                   </span>
                 </Link>
               )
@@ -139,6 +142,15 @@ export default async function CalendarioTesoreriaPage({ searchParams }: { search
               ))}
               {!sel.vencen.length && <p className="cal-empty">Nada vence este día.</p>}
 
+              <h4>Gastos <b className="bad">{money(sel.egresos.filter(e => e.estado === "PAGADO").reduce((s, e) => s + e.total, 0))}</b></h4>
+              {sel.egresos.map(e => (
+                <Link key={e.id} href="/tesorero/egresos" className="cal-item link">
+                  <div><b>{e.proveedor}</b><span>{e.concepto} · {e.categoria}</span></div>
+                  <div className="r"><b className="bad">{money(e.total)}</b><span>{e.estado.toLowerCase()}</span></div>
+                </Link>
+              ))}
+              {!sel.egresos.length && <p className="cal-empty">Sin gastos este día.</p>}
+
               <h4>Eventos</h4>
               {sel.eventos.map(e => (
                 <div key={e.id} className="cal-item">
@@ -168,6 +180,16 @@ export default async function CalendarioTesoreriaPage({ searchParams }: { search
               ))}
               {c.movimientos.length > 8 && <p className="cal-empty">y {c.movimientos.length - 8} más en el Excel del mes.</p>}
               {!c.movimientos.length && <p className="cal-empty">Sin movimientos de peritos este mes.</p>}
+
+              <h4>Gastos del mes <b className="bad">{money(t.egresos)}</b></h4>
+              {c.egresos.slice(0, 6).map(e => (
+                <Link key={e.id} href={href({ mes, dia: ymd(e.fecha) })} scroll={false} className="cal-item link">
+                  <div><b>{e.proveedor}</b><span>{e.concepto}</span></div>
+                  <div className="r"><b className="bad">{money(e.total)}</b><span>{Number(ymd(e.fecha).slice(8))} {MESES[m - 1].slice(0, 3).toLowerCase()}</span></div>
+                </Link>
+              ))}
+              {c.egresos.length > 6 && <p className="cal-empty">y {c.egresos.length - 6} más en el Libro de Egresos.</p>}
+              {!c.egresos.length && <p className="cal-empty">Sin gastos este mes.</p>}
 
               <h4>Eventos del mes</h4>
               {c.eventos.slice(0, 6).map(e => (
