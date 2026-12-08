@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { EstadoColegiado } from "@prisma/client"
+import { actorActual, registrarCambio, registrarCambios, diferencias } from "@/lib/bitacora"
 
 async function requireAdmin() {
   const session = await auth()
@@ -36,10 +37,16 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 
   try {
+    const antes = await prisma.usuario.findUnique({ where: { id: params.id } })
     const usuario = await prisma.usuario.update({
       where: { id: params.id },
       data: updateData,
     })
+    if (antes?.rol === "PERITO") await registrarCambios(await actorActual(), diferencias(
+      { peritoId: usuario.id, entidad: "peritos", entidadId: usuario.id, titulo: `Datos del perito · ${usuario.nombre}` },
+      antes as any, usuario as any,
+      { nombre: "Nombre", correo: "Correo", numeroPerito: "No. perito", especialidad: "Especialidad", ciudad: "Ciudad", cedula: "Cédula", telefono: "Teléfono", estado: "Estado" },
+    ))
     return NextResponse.json({ id: usuario.id })
   } catch (e: any) {
     if (e?.code === "P2002") return NextResponse.json({ error: "Ese correo o número ya pertenece a otra cuenta." }, { status: 409 })
@@ -51,7 +58,8 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
 
   try {
-    await prisma.usuario.delete({ where: { id: params.id } })
+    const u = await prisma.usuario.delete({ where: { id: params.id } })
+    if (u.rol === "PERITO") await registrarCambio(await actorActual(), { entidad: "peritos", entidadId: u.id, accion: "BORRAR", resumen: `Eliminó la cuenta del perito ${u.nombre} (y su expediente)` })
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ error: "Error al eliminar." }, { status: 500 })

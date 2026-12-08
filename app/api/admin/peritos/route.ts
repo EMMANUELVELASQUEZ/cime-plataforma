@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
+import { actorActual, registrarCambio } from "@/lib/bitacora"
 import { Rol, EstadoColegiado } from "@prisma/client"
 
 async function requireAdmin() {
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
     }
 
     const hash = await bcrypt.hash(password, 12)
+    const maxHoja = await prisma.usuario.aggregate({ where: { rol: "PERITO" }, _max: { numeroHoja: true } })
     const usuario = await prisma.usuario.create({
       data: {
         nombre,
@@ -51,8 +53,10 @@ export async function POST(req: Request) {
         estado: (estado as EstadoColegiado) ?? EstadoColegiado.VIGENTE,
         alta: alta ?? new Date().getFullYear(),
         horasMeta: horasMeta ?? 60,
+        numeroHoja: (maxHoja._max.numeroHoja ?? 0) + 1,
       },
     })
+    await registrarCambio(await actorActual(), { peritoId: usuario.id, entidad: "peritos", entidadId: usuario.id, accion: "CREAR", resumen: `Dio de alta al perito ${usuario.nombre}` })
 
     return NextResponse.json({ id: usuario.id, nombre: usuario.nombre }, { status: 201 })
   } catch {

@@ -30,6 +30,9 @@ export const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Ju
 export const MESES_CORTOS = ["Ene.", "Feb.", "Mar.", "Abr.", "May.", "Jun.", "Jul.", "Ago.", "Sep.", "Oct.", "Nov.", "Dic."] as const
 export const DICTAMEN = ["PENDIENTE", "APROBADO", "NO APROBADO"] as const
 export const VALIDACION = ["PENDIENTE", "VALIDADO", "RECHAZADO"] as const
+export const DOCUMENTO = ["PENDIENTE DE VERIFICAR", "VERIFICADO", "NO ENTREGADO"] as const
+export const ESTATUS_COORD = ["ASIGNADA", "EN REVISIÓN", "VACANTE"] as const
+export const ESTADO_PERITO = ["VIGENTE", "POR_RENOVAR", "SUSPENDIDO"] as const
 
 export const HOJAS: Record<HojaId, { titulo: string; corto: string; descripcion: string; columnas: Columna[] }> = {
   movimientos: {
@@ -63,7 +66,7 @@ export const HOJAS: Record<HojaId, { titulo: string; corto: string; descripcion:
   },
   cursos: {
     titulo: "Cursos", corto: "Cursos",
-    descripcion: "Cursos 2025–2026 tomados por cada perito y el año en que acreditan.",
+    descripcion: "Cursos tomados por cada perito y el año en que acreditan.",
     columnas: [
       { key: "anio", label: "Año", tipo: "entero", ancho: 70, requerido: true, min: 2015, max: 2100 },
       { key: "mes", label: "Mes", tipo: "opcion", ancho: 120, opciones: MESES },
@@ -74,7 +77,7 @@ export const HOJAS: Record<HojaId, { titulo: string; corto: string; descripcion:
   },
   pericias: {
     titulo: "Pericias y refrendo", corto: "Pericias",
-    descripcion: "Pericias, coordinador oficial y estatus del refrendo 2027 (hoja EVALUACIONES 2027).",
+    descripcion: "Pericias, coordinador oficial y estatus del refrendo del ciclo elegido (hoja EVALUACIONES).",
     columnas: [
       { key: "numero", label: "No.", tipo: "entero", ancho: 58, min: 1, max: 999 },
       { key: "pericia", label: "Pericia", tipo: "texto", ancho: 330, requerido: true },
@@ -88,6 +91,64 @@ export const HOJAS: Record<HojaId, { titulo: string; corto: string; descripcion:
 }
 
 export const HOJA_IDS = Object.keys(HOJAS) as HojaId[]
+
+/* ── Hojas «planas»: una fila por perito o por pericia (sin agrupar) ───── */
+
+export type HojaPlanaId = "peritos" | "padron" | "coordinadores"
+export type HojaTodas = HojaId | HojaPlanaId
+
+export const HOJAS_PLANAS: Record<HojaPlanaId, { titulo: string; corto: string; descripcion: string; columnas: Columna[]; porCiclo?: boolean }> = {
+  peritos: {
+    titulo: "Datos de peritos", corto: "Peritos",
+    descripcion: "Datos generales de cada perito. Para dar de baja a un perito cambia su Estado a SUSPENDIDO; su expediente se conserva.",
+    columnas: [
+      { key: "numeroHoja", label: "Hoja", tipo: "entero", ancho: 70, requerido: true, min: 1, max: 999, ayuda: "Número fijo del expediente: PERITO 01, 02…" },
+      { key: "nombre", label: "Nombre completo", tipo: "texto", ancho: 280, requerido: true },
+      { key: "numeroPerito", label: "No. perito", tipo: "texto", ancho: 100 },
+      { key: "especialidad", label: "Especialidad", tipo: "texto", ancho: 220 },
+      { key: "correo", label: "Correo (acceso)", tipo: "texto", ancho: 240, requerido: true, ayuda: "Es su usuario para entrar al portal." },
+      { key: "telefono", label: "Teléfono", tipo: "texto", ancho: 130 },
+      { key: "ciudad", label: "Ciudad", tipo: "texto", ancho: 130 },
+      { key: "cedula", label: "Cédula", tipo: "texto", ancho: 120 },
+      { key: "estado", label: "Estado", tipo: "opcion", ancho: 130, opciones: ESTADO_PERITO, requerido: true },
+    ],
+  },
+  padron: {
+    titulo: "Padrón y validación", corto: "Padrón", porCiclo: true,
+    descripcion: "Validación documental del refrendo: título, cédula y validación CIME de cada perito en el ciclo elegido.",
+    columnas: [
+      { key: "nombre", label: "Perito", tipo: "calculado", ancho: 280 },
+      { key: "titulo", label: "Título", tipo: "opcion", ancho: 190, opciones: DOCUMENTO, requerido: true },
+      { key: "cedula", label: "Cédula", tipo: "opcion", ancho: 190, opciones: DOCUMENTO, requerido: true },
+      { key: "validacion", label: "Validación CIME", tipo: "opcion", ancho: 150, opciones: VALIDACION, requerido: true },
+      { key: "notas", label: "Notas", tipo: "texto", ancho: 320 },
+    ],
+  },
+  coordinadores: {
+    titulo: "Coordinadores oficiales", corto: "Coordinadores",
+    descripcion: "Pericias del Colegio y su coordinador oficial. Agrega pericias nuevas o reasigna coordinadores.",
+    columnas: [
+      { key: "numero", label: "No.", tipo: "entero", ancho: 64, requerido: true, min: 1, max: 999 },
+      { key: "pericia", label: "Pericia", tipo: "texto", ancho: 380, requerido: true },
+      { key: "coordinador", label: "Coordinador oficial", tipo: "texto", ancho: 260 },
+      { key: "estatus", label: "Estatus", tipo: "opcion", ancho: 140, opciones: ESTATUS_COORD, requerido: true },
+    ],
+  },
+}
+export const HOJA_PLANA_IDS = Object.keys(HOJAS_PLANAS) as HojaPlanaId[]
+export const esPlana = (h: string): h is HojaPlanaId => (HOJA_PLANA_IDS as string[]).includes(h)
+
+/** Definición de cualquier hoja (agrupada o plana). */
+export const defHoja = (h: HojaTodas) => (esPlana(h) ? HOJAS_PLANAS[h] : HOJAS[h])
+
+/** Etiqueta de «hoja individual»: 7 → «PERITO 07». */
+export const etiquetaHoja = (n: number | null | undefined) => (n ? `PERITO ${String(n).padStart(2, "0")}` : "PERITO —")
+
+/** Hoja «pericias» también depende del ciclo de refrendo. */
+export const porCiclo = (h: HojaTodas) => h === "pericias" || h === "padron"
+
+const CORREO_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+export const correoValido = (c: string) => CORREO_RE.test(c)
 
 /* ── Reglas de cálculo ─────────────────────────────────────────────────── */
 

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { actorActual, registrarCambio, registrarCambios, diferencias } from "@/lib/bitacora"
+
+const ETQ = { anio: "Año", concepto: "Concepto", monto: "Esperado", pagado: "Registrado", estado: "Situación", notas: "Observación" }
+const nombreDe = async (id: string) => (await prisma.usuario.findUnique({ where: { id }, select: { nombre: true } }))?.nombre ?? ""
 
 async function requireTesoreroOrAdmin() {
   const session = await auth()
@@ -63,6 +67,7 @@ export async function POST(
       },
     })
 
+    await registrarCambio(await actorActual(), { peritoId: params.id, entidad: "adeudos", entidadId: pago.id, accion: "CREAR", resumen: `Agregó el concepto «${pago.concepto}» (${pago.monto.toLocaleString("es-MX", { style: "currency", currency: "MXN" })}) · ${await nombreDe(params.id)}` })
     return NextResponse.json(pago, { status: 201 })
   } catch (err) {
     console.error(err)
@@ -113,6 +118,9 @@ export async function PUT(
       },
     })
 
+    await registrarCambios(await actorActual(), diferencias(
+      { peritoId: params.id, entidad: "adeudos", entidadId: id, titulo: `Concepto «${updated.concepto}» · ${await nombreDe(params.id)}` },
+      existing as any, updated as any, ETQ))
     return NextResponse.json(updated)
   } catch (err) {
     console.error(err)
@@ -145,6 +153,7 @@ export async function DELETE(
     }
 
     await prisma.pagoCursoPerito.delete({ where: { id } })
+    await registrarCambio(await actorActual(), { peritoId: params.id, entidad: "adeudos", entidadId: id, accion: "BORRAR", antes: existing, resumen: `Eliminó el concepto «${existing.concepto}» · ${await nombreDe(params.id)}` })
 
     return NextResponse.json({ ok: true })
   } catch (err) {

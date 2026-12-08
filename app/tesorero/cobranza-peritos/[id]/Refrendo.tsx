@@ -27,10 +27,10 @@ export default function Refrendo({ peritoId, ciclo, validacion, evaluaciones }: 
   const [err, setErr] = useState<string | null>(null)
   const v = validacion ?? { titulo: "PENDIENTE DE VERIFICAR", cedula: "PENDIENTE DE VERIFICAR", validacion: "PENDIENTE" }
 
-  async function patch(body: unknown) {
+  async function patch(body: Record<string, unknown>) {
     setBusy(true); setErr(null)
     try {
-      const r = await fetch(`/api/tesoreria/peritos/${peritoId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      const r = await fetch(`/api/tesoreria/peritos/${peritoId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ciclo }) })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(j.error ?? "No se pudo guardar.")
       router.refresh()

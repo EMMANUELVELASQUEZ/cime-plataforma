@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs"
 import { CICLO_REFRENDO } from "@/lib/peritosExcel"
+import { aniosInversion, ultimosEjercicios } from "@/lib/peritosData"
 import { claveBase, SITUACION, type Expediente } from "@/lib/peritosData"
 
 /* Paleta institucional */
@@ -76,16 +77,16 @@ const sinSaltos = (s: string) => s.replace(/\s*\n\s*/g, " · ")
 
 /* ─── Hojas ─── */
 
-function hojaConcentrado(wb: ExcelJS.Workbook, data: Expediente[]) {
+function hojaConcentrado(wb: ExcelJS.Workbook, data: Expediente[], dos: [number, number]) {
   const ws = wb.addWorksheet("CONCENTRADO EJECUTIVO", { views: [{ state: "frozen", ySplit: 4 }], properties: { tabColor: { argb: NAVY } } })
   ws.columns = [{ width: 38 }, { width: 15 }, { width: 15 }, { width: 16 }, { width: 13 }, { width: 15 }, { width: 15 }, { width: 15 }, { width: 15 }, { width: 14 }]
   titulo(ws, "A1:J1", "CIME VERACRUZ  |  EXPEDIENTES HISTÓRICOS DE PERITOS",
     `Concentrado ejecutivo · generado el ${new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Mexico_City" })}`)
   const h = ws.getRow(4)
-  h.values = ["Ingeniero", "Inversión 2025", "Inversión 2026", "Acumulado", "Movimientos", "Esperado", "Registrado", "Saldo", "Situación", "Hoja individual"]
+  h.values = ["Ingeniero", `Inversión ${dos[0]}`, `Inversión ${dos[1]}`, "Acumulado", "Movimientos", "Esperado", "Registrado", "Saldo", "Situación", "Hoja individual"]
   encabezado(h, 1, 10)
   data.forEach((p, i) => {
-    const r = ws.addRow([p.nombre, p.inv2025, p.inv2026, p.acumulado, p.movimientosConImporte, p.esperado, p.registrado, p.saldo, SITUACION[p.situacion].label, p.hoja])
+    const r = ws.addRow([p.nombre, p.porEjercicio[dos[0]] ?? 0, p.porEjercicio[dos[1]] ?? 0, p.acumulado, p.movimientosConImporte, p.esperado, p.registrado, p.saldo, SITUACION[p.situacion].label, p.hoja])
     cuerpo(r, 1, 10, i % 2 === 1, [2, 3, 4, 6, 7, 8])
     r.getCell(5).alignment = { horizontal: "center" }
     const s = r.getCell(9)
@@ -119,7 +120,7 @@ function hojaBase(wb: ExcelJS.Workbook, data: Expediente[]) {
   ws.autoFilter = { from: "A1", to: `K${Math.max(1, i + 1)}` }
 }
 
-function hojaPerito(wb: ExcelJS.Workbook, p: Expediente) {
+function hojaPerito(wb: ExcelJS.Workbook, p: Expediente, ciclo: number) {
   const ws = wb.addWorksheet(p.hoja, { properties: { tabColor: { argb: GOLD } }, pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } })
   ws.columns = [{ width: 20 }, { width: 50 }, { width: 13 }, { width: 11 }, { width: 14 }, { width: 3 }, { width: 8 }, { width: 38 }, { width: 13 }, { width: 13 }, { width: 13 }, { width: 12 }, { width: 46 }]
 
@@ -140,8 +141,9 @@ function hojaPerito(wb: ExcelJS.Workbook, p: Expediente) {
     v.value = val; v.numFmt = MONEY; v.font = { bold: true, size: 14, color: { argb: NAVY } }; v.fill = fill(GOLD_SOFT); v.alignment = { horizontal: "center" }
     v.border = box
   }
-  kpi("A", "A", "INVERSIÓN 2025", p.inv2025)
-  kpi("B", "B", "INVERSIÓN 2026", p.inv2026)
+  const [a1, a2] = (() => { const u = ultimosEjercicios(p); return u.length > 1 ? u : [u[0] - 1, u[0]] })()
+  kpi("A", "A", `INVERSIÓN ${a1}`, p.porEjercicio[a1] ?? 0)
+  kpi("B", "B", `INVERSIÓN ${a2}`, p.porEjercicio[a2] ?? 0)
   kpi("C", "E", "ACUMULADO HISTÓRICO", p.acumulado)
   ws.getRow(6).height = 24
 
@@ -220,7 +222,7 @@ function hojaPerito(wb: ExcelJS.Workbook, p: Expediente) {
   // Pericias / evaluaciones (abajo)
   let e = Math.max(finIzq, q) + 2
   ws.mergeCells(`A${e}:E${e}`)
-  const pt = ws.getCell(`A${e}`); pt.value = `PERICIAS · COORDINADORES Y REFRENDO ${CICLO_REFRENDO}`
+  const pt = ws.getCell(`A${e}`); pt.value = `PERICIAS · COORDINADORES Y REFRENDO ${ciclo}`
   pt.font = { bold: true, color: { argb: "FFFFFFFF" } }; pt.fill = fill(NAVY); e++
   const hp = ws.getRow(e); hp.values = ["Clave", "Pericia / especialidad", "Coordinador", "Registro", "Estatus refrendo"]; encabezado(hp, 1, 5); e++
   if (!p.evaluaciones.length) { ws.mergeCells(`A${e}:E${e}`); ws.getCell(`A${e}`).value = "Sin pericias identificadas en el padrón."; ws.getCell(`A${e}`).font = { italic: true, color: { argb: MUTED } }; e++ }
@@ -248,30 +250,34 @@ function hojaSimple(wb: ExcelJS.Workbook, nombre: string, cols: { h: string; w: 
 }
 
 /** Libro completo con el mismo formato del expediente unificado. */
-export async function generarLibro(data: Expediente[], coordinadores: { numero: number; pericia: string; coordinador: string | null; estatus: string }[], opciones: { individual?: boolean } = {}) {
+export async function generarLibro(data: Expediente[], coordinadores: { numero: number; pericia: string; coordinador: string | null; estatus: string }[], opciones: { individual?: boolean; ciclo?: number } = {}) {
+  const ciclo = opciones.ciclo ?? CICLO_REFRENDO
+  // Dos columnas de inversión: los dos ejercicios más recientes con datos
+  const ult = aniosInversion(data).slice(-2)
+  const dos: [number, number] = ult.length === 2 ? [ult[0], ult[1]] : ult.length === 1 ? [ult[0] - 1, ult[0]] : [new Date().getFullYear() - 1, new Date().getFullYear()]
   const wb = new ExcelJS.Workbook()
   wb.creator = "Plataforma CIME Veracruz"
   wb.created = new Date()
   wb.title = "Expedientes de peritos"
 
   if (opciones.individual) {
-    for (const p of data) hojaPerito(wb, p)
+    for (const p of data) hojaPerito(wb, p, ciclo)
     hojaBase(wb, data)
   } else {
-    hojaConcentrado(wb, data)
+    hojaConcentrado(wb, data, dos)
     hojaBase(wb, data)
-    for (const p of data) hojaPerito(wb, p)
+    for (const p of data) hojaPerito(wb, p, ciclo)
   }
 
-  hojaSimple(wb, `PADRÓN ${CICLO_REFRENDO}`, [
-    { h: "INGENIERO", w: 34 }, { h: "INVERSIÓN 2025", w: 15, money: true }, { h: "INVERSIÓN 2026", w: 15, money: true }, { h: "ACUMULADO", w: 15, money: true },
+  hojaSimple(wb, `PADRÓN ${ciclo}`, [
+    { h: "INGENIERO", w: 34 }, { h: `INVERSIÓN ${dos[0]}`, w: 15, money: true }, { h: `INVERSIÓN ${dos[1]}`, w: 15, money: true }, { h: "ACUMULADO", w: 15, money: true },
     { h: "MOVIMIENTOS", w: 13 }, { h: "EXPEDIENTE", w: 13 }, { h: "TÍTULO", w: 24 }, { h: "CÉDULA", w: 24 }, { h: "VALIDACIÓN CIME", w: 17 },
-  ], data.map(p => [p.nombre, p.inv2025, p.inv2026, p.acumulado, p.movimientosConImporte, p.hoja,
+  ], data.map(p => [p.nombre, p.porEjercicio[dos[0]] ?? 0, p.porEjercicio[dos[1]] ?? 0, p.acumulado, p.movimientosConImporte, p.hoja,
     p.validacion?.titulo ?? "PENDIENTE DE VERIFICAR", p.validacion?.cedula ?? "PENDIENTE DE VERIFICAR", p.validacion?.validacion ?? "PENDIENTE"]))
 
   const evs = data.flatMap(p => p.evaluaciones.map(e => ({ ...e, ing: p.nombre })))
     .sort((a, b) => (a.numero ?? 999) - (b.numero ?? 999) || (a.claveRegistro ?? "").localeCompare(b.claveRegistro ?? ""))
-  hojaSimple(wb, `EVALUACIONES ${CICLO_REFRENDO}`, [
+  hojaSimple(wb, `EVALUACIONES ${ciclo}`, [
     { h: "NO.", w: 6 }, { h: "PERICIA", w: 52 }, { h: "COORDINADOR OFICIAL", w: 30 }, { h: "INGENIERO", w: 32 }, { h: "CLAVE DE REGISTRO", w: 20 },
     { h: "DICTAMEN TÉCNICO", w: 18 }, { h: "OBSERVACIONES", w: 36 }, { h: "FECHA REVISIÓN", w: 15 }, { h: "VALIDACIÓN CIME", w: 17 },
   ], evs.map(e => [e.numero, e.pericia, e.coordinador, e.ing, e.claveRegistro, e.dictamen, e.observaciones, e.fechaRevision, e.validacion]))
@@ -280,7 +286,7 @@ export async function generarLibro(data: Expediente[], coordinadores: { numero: 
   hojaSimple(wb, "COORDINADORES OFICIALES", [{ h: "NO.", w: 6 }, { h: "PERICIA", w: 60 }, { h: "COORDINADOR", w: 34 }, { h: "ESTATUS", w: 14 }],
     coordinadores.map(c => [c.numero, c.pericia, c.coordinador, c.estatus]))
 
-  hojaSimple(wb, "CURSOS 2025-2026", [
+  hojaSimple(wb, `CURSOS ${(() => { const a = Array.from(new Set(data.flatMap(p => p.cursos.map(c => c.anio)))).sort(); return a.length ? (a.length > 1 ? `${a[0]}-${a[a.length - 1]}` : String(a[0])) : "" })()}`.trim(), [
     { h: "INGENIERO", w: 32 }, { h: "AÑO", w: 8 }, { h: "MES", w: 12 }, { h: "NOMBRE COMPLETO DEL CURSO", w: 60 }, { h: "CONCEPTO ORIGINAL", w: 50 },
     { h: "AÑO ACREDITACIÓN", w: 16 }, { h: "OBSERVACIONES", w: 30 },
   ], data.flatMap(p => p.cursos.map(c => [p.nombre, c.anio, c.mes, c.nombre, c.conceptoOriginal ? sinSaltos(c.conceptoOriginal) : null, c.anioAcreditacion, c.observaciones])))

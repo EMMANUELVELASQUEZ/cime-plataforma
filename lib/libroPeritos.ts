@@ -1,4 +1,5 @@
-import { cargarExpedientes, cargarCoordinadores, claveBase, SITUACION, type Expediente } from "@/lib/peritosData"
+import { cargarExpedientes, cargarCoordinadores, claveBase, SITUACION, invDe, aniosInversion, type Expediente } from "@/lib/peritosData"
+import { columnasEjercicio } from "@/lib/ejercicios"
 
 /* ──────────────────────────────────────────────────────────────────────────
    «Libro de expedientes de peritos»: réplica en la plataforma de cada hoja del
@@ -20,16 +21,35 @@ export interface Columna {
   edit?: { api: "validacion" | "evaluacion" | "coordinador"; campo: string; opciones: string[] }
 }
 
-export const HOJAS = [
-  { id: "concentrado",   nombre: "Concentrado ejecutivo",   excel: "CONCENTRADO EJECUTIVO" },
-  { id: "base",          nombre: "Base histórica",          excel: "BASE HISTÓRICA" },
-  { id: "expedientes",   nombre: "Expedientes individuales", excel: "PERITO 01 … PERITO NN" },
-  { id: "padron",        nombre: "Padrón 2027",             excel: "PADRÓN 2027" },
-  { id: "evaluaciones",  nombre: "Evaluaciones 2027",       excel: "EVALUACIONES 2027" },
-  { id: "coordinadores", nombre: "Coordinadores oficiales", excel: "COORDINADORES OFICIALES" },
-  { id: "cursos",        nombre: "Cursos 2025-2026",        excel: "CURSOS 2025-2026" },
-] as const
-export type HojaId = (typeof HOJAS)[number]["id"]
+export const HOJA_LIBRO_IDS = ["concentrado", "base", "expedientes", "padron", "evaluaciones", "coordinadores", "cursos"] as const
+export type HojaId = (typeof HOJA_LIBRO_IDS)[number]
+
+/** Pestañas del libro; los títulos llevan el ciclo y el rango de años reales. */
+export function hojasLibro(ciclo: number, cursosRango: string) {
+  return [
+    { id: "concentrado",   nombre: "Concentrado ejecutivo",    excel: "CONCENTRADO EJECUTIVO" },
+    { id: "base",          nombre: "Base histórica",           excel: "BASE HISTÓRICA" },
+    { id: "expedientes",   nombre: "Expedientes individuales", excel: "PERITO 01 … PERITO NN" },
+    { id: "padron",        nombre: `Padrón ${ciclo}`,          excel: `PADRÓN ${ciclo}` },
+    { id: "evaluaciones",  nombre: `Evaluaciones ${ciclo}`,    excel: `EVALUACIONES ${ciclo}` },
+    { id: "coordinadores", nombre: "Coordinadores oficiales",  excel: "COORDINADORES OFICIALES" },
+    { id: "cursos",        nombre: `Cursos ${cursosRango}`,    excel: `CURSOS ${cursosRango}` },
+  ] as { id: HojaId; nombre: string; excel: string }[]
+}
+
+/** Columnas «Inversión AAAA» (+ «Años anteriores») y sus valores por perito. */
+function columnasInversion(exp: Expediente[]) {
+  const { visibles, anteriores } = columnasEjercicio(aniosInversion(exp))
+  const columnas: Columna[] = [
+    ...(anteriores.length ? [{ k: "invPrevias", t: `Inversión ${anteriores[0]}–${anteriores[anteriores.length - 1]}`, tipo: "dinero" as const, total: true }] : []),
+    ...visibles.map(a => ({ k: `inv${a}`, t: `Inversión ${a}`, tipo: "dinero" as const, total: true })),
+  ]
+  const valores = (p: Expediente): Fila => ({
+    ...(anteriores.length ? { invPrevias: anteriores.reduce((s, a) => s + invDe(p, a), 0) } : {}),
+    ...Object.fromEntries(visibles.map(a => [`inv${a}`, invDe(p, a)])),
+  })
+  return { columnas, valores, visibles, anteriores }
+}
 
 export const OPC = {
   documento: ["PENDIENTE DE VERIFICAR", "VERIFICADO", "NO ENTREGADO"],
@@ -42,16 +62,16 @@ const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "
 const ordenMes = (m: string | null) => { const i = MESES.findIndex(x => x.toLowerCase() === (m ?? "").toLowerCase()); return i < 0 ? 99 : i }
 const fecha = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null)
 
-export async function cargarLibro() {
-  const [exp, coords] = await Promise.all([cargarExpedientes(), cargarCoordinadores()])
+export async function cargarLibro(ciclo: number) {
+  const [exp, coords] = await Promise.all([cargarExpedientes(undefined, ciclo), cargarCoordinadores()])
+  const inv = columnasInversion(exp)
   const coordPorNumero = new Map(coords.map(c => [c.numero, c]))
 
   /* CONCENTRADO EJECUTIVO */
   const concentrado = {
     columnas: [
       { k: "ingeniero", t: "Ingeniero", tipo: "enlace", min: 240 },
-      { k: "inv2025", t: "Inversión 2025", tipo: "dinero", total: true },
-      { k: "inv2026", t: "Inversión 2026", tipo: "dinero", total: true },
+      ...inv.columnas,
       { k: "acumulado", t: "Acumulado", tipo: "dinero", total: true },
       { k: "movimientos", t: "Movimientos", tipo: "entero", total: true },
       { k: "hoja", t: "Hoja individual", tipo: "texto" },
@@ -59,7 +79,7 @@ export async function cargarLibro() {
     ] as Columna[],
     filas: exp.map(p => ({
       _id: p.id, _href: `/tesorero/cobranza-peritos/${p.id}`,
-      ingeniero: p.nombre, inv2025: p.inv2025, inv2026: p.inv2026, acumulado: p.acumulado,
+      ingeniero: p.nombre, ...inv.valores(p), acumulado: p.acumulado,
       movimientos: p.movimientosConImporte, hoja: p.hoja, situacion: SITUACION[p.situacion].label,
     })) as Fila[],
   }
@@ -91,8 +111,7 @@ export async function cargarLibro() {
   const padron = {
     columnas: [
       { k: "ingeniero", t: "Ingeniero", tipo: "enlace", min: 220 },
-      { k: "inv2025", t: "Inversión 2025", tipo: "dinero", total: true },
-      { k: "inv2026", t: "Inversión 2026", tipo: "dinero", total: true },
+      ...inv.columnas,
       { k: "acumulado", t: "Acumulado", tipo: "dinero", total: true },
       { k: "movimientos", t: "Movimientos", tipo: "entero", total: true },
       { k: "expediente", t: "Expediente", tipo: "texto" },
@@ -102,7 +121,7 @@ export async function cargarLibro() {
     ] as Columna[],
     filas: exp.map(p => ({
       _id: p.id, _href: `/tesorero/cobranza-peritos/${p.id}`,
-      ingeniero: p.nombre, inv2025: p.inv2025, inv2026: p.inv2026, acumulado: p.acumulado,
+      ingeniero: p.nombre, ...inv.valores(p), acumulado: p.acumulado,
       movimientos: p.movimientosConImporte, expediente: p.hoja,
       titulo: p.validacion?.titulo ?? "PENDIENTE DE VERIFICAR",
       cedula: p.validacion?.cedula ?? "PENDIENTE DE VERIFICAR",
@@ -194,7 +213,11 @@ export async function cargarLibro() {
       .map(r => ({ anio: r.anio, mes: r.mes, curso: r.curso, acreditacion: r.acreditacion, asistentes: r.asistentes.size })) as Fila[],
   }
 
-  return { exp, concentrado, base, padron, evaluaciones, coordinadores, cursos, cursosResumen }
+  const aniosCursos = Array.from(new Set(cursoFilas.map(c => c.anio))).sort((a, b) => a - b)
+  const cursosRango = aniosCursos.length ? (aniosCursos.length === 1 ? String(aniosCursos[0]) : `${aniosCursos[0]}-${aniosCursos[aniosCursos.length - 1]}`) : "—"
+  const aniosAcredita = Array.from(new Set(cursoFilas.map(c => c.acreditacion).filter((a): a is number => !!a))).sort((a, b) => a - b)
+
+  return { exp, ciclo, inv, concentrado, base, padron, evaluaciones, coordinadores, cursos, cursosResumen, cursosRango, aniosAcredita }
 }
 
 export type Libro = Awaited<ReturnType<typeof cargarLibro>>

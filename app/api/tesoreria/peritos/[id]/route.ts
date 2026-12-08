@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { CICLO_REFRENDO } from "@/lib/peritosExcel"
+import { ciclosRefrendo, elegirCiclo } from "@/lib/ejercicios"
+import { actorActual, registrarCambio, registrarCambios, diferencias } from "@/lib/bitacora"
+
+const nombreDe = async (id: string) => (await prisma.usuario.findUnique({ where: { id }, select: { nombre: true } }))?.nombre ?? ""
 
 export const dynamic = "force-dynamic"
 
@@ -40,6 +43,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       contabilizar, motivoNoContable: contabilizar ? null : (t(b.motivoNoContable) ?? "referencia"), orden,
     },
   })
+  await registrarCambio(await actorActual(), { peritoId: u.id, entidad: "movimientos", entidadId: mov.id, accion: "CREAR", campo: "total", despues: mov.total, resumen: `Agregó el movimiento «${mov.concepto}»${mov.total ? ` (${mov.total.toLocaleString("es-MX", { style: "currency", currency: "MXN" })})` : ""} · ${await nombreDe(u.id)}` })
   return NextResponse.json(mov, { status: 201 })
 }
 
@@ -49,11 +53,18 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (b.tipo === "validacion") {
     const data: Record<string, string> = {}
     for (const k of ["titulo", "cedula", "validacion"] as const) if (t(b[k])) data[k] = t(b[k])!
+    const { ciclos, vigente } = await ciclosRefrendo()
+    const ciclo = elegirCiclo(b.ciclo, ciclos, vigente)
+    const antes = await prisma.validacionPerito.findUnique({ where: { usuarioId_ciclo: { usuarioId: params.id, ciclo } } })
     const v = await prisma.validacionPerito.upsert({
-      where: { usuarioId_ciclo: { usuarioId: params.id, ciclo: CICLO_REFRENDO } },
-      create: { usuarioId: params.id, ciclo: CICLO_REFRENDO, ...data },
+      where: { usuarioId_ciclo: { usuarioId: params.id, ciclo } },
+      create: { usuarioId: params.id, ciclo, ...data },
       update: data,
     })
+    await registrarCambios(await actorActual(), diferencias(
+      { peritoId: params.id, entidad: "padron", entidadId: v.id, titulo: `Padrón ${ciclo} · ${await nombreDe(params.id)}` },
+      (antes ?? { titulo: "PENDIENTE DE VERIFICAR", cedula: "PENDIENTE DE VERIFICAR", validacion: "PENDIENTE" }) as any, v as any,
+      { titulo: "Título", cedula: "Cédula", validacion: "Validación CIME" }))
     return NextResponse.json(v)
   }
   if (b.tipo === "evaluacion") {
@@ -68,6 +79,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         ...(b.fechaRevision !== undefined && { fechaRevision: t(b.fechaRevision) ? new Date(b.fechaRevision) : null }),
       },
     })
+    await registrarCambios(await actorActual(), diferencias(
+      { peritoId: params.id, entidad: "pericias", entidadId: upd.id, titulo: `Pericia «${upd.pericia}» · ${await nombreDe(params.id)}` },
+      ev as any, upd as any, { dictamen: "Dictamen técnico", validacion: "Validación CIME", observaciones: "Observaciones", fechaRevision: "Fecha de revisión" }))
     return NextResponse.json(upd)
   }
   return NextResponse.json({ error: "Tipo no válido" }, { status: 400 })
@@ -77,7 +91,9 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   if (!await permiso()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   const b = await req.json().catch(() => ({}))
   if (b.tipo !== "movimiento" || !b.id) return NextResponse.json({ error: "Tipo no válido" }, { status: 400 })
-  const r = await prisma.movimientoPerito.deleteMany({ where: { id: String(b.id), usuarioId: params.id } })
-  if (!r.count) return NextResponse.json({ error: "Movimiento no encontrado" }, { status: 404 })
+  const actual = await prisma.movimientoPerito.findFirst({ where: { id: String(b.id), usuarioId: params.id } })
+  if (!actual) return NextResponse.json({ error: "Movimiento no encontrado" }, { status: 404 })
+  await prisma.movimientoPerito.delete({ where: { id: actual.id } })
+  await registrarCambio(await actorActual(), { peritoId: params.id, entidad: "movimientos", entidadId: actual.id, accion: "BORRAR", antes: actual, resumen: `Eliminó el movimiento «${actual.concepto}»${actual.total ? ` (${actual.total.toLocaleString("es-MX", { style: "currency", currency: "MXN" })})` : ""} · ${await nombreDe(params.id)}` })
   return NextResponse.json({ ok: true })
 }

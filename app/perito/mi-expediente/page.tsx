@@ -5,8 +5,9 @@ import {
   History, Scale, BadgeCheck, GraduationCap, ClipboardList, Info,
 } from "lucide-react"
 import { TesHero, TesKpi } from "@/components/tesoreria/TesUI"
-import { cargarExpedientes, claveBase, SITUACION } from "@/lib/peritosData"
-import { CICLO_REFRENDO } from "@/lib/peritosExcel"
+import { cargarExpedientes, claveBase, SITUACION, ultimosEjercicios, rangoAnios } from "@/lib/peritosData"
+import { ciclosRefrendo } from "@/lib/ejercicios"
+import { prisma } from "@/lib/prisma"
 import Imprimir from "@/app/tesorero/cobranza-peritos/[id]/Imprimir"
 
 export const dynamic = "force-dynamic"
@@ -36,8 +37,13 @@ export default async function MiExpedientePage() {
   if (user?.role !== "PERITO") redirect("/")
   if (!user?.id) redirect("/login")
 
-  const [p] = await cargarExpedientes([user.id])
+  const { vigente: ciclo } = await ciclosRefrendo()
+  const [[p], ultimo] = await Promise.all([
+    cargarExpedientes([user.id], ciclo),
+    prisma.bitacoraCambio.findFirst({ where: { peritoId: user.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+  ])
   if (!p) redirect("/perito")
+  const actualizado = ultimo?.createdAt.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Mexico_City" })
 
   const sit = SITUACION[p.situacion]
   const nombre = p.nombre.replace(/^Ing\.?\s*/i, "")
@@ -48,7 +54,7 @@ export default async function MiExpedientePage() {
   return (
     <>
       <div className="xp-bar no-print">
-        <span className="pe-note"><Info size={14} /> Información de solo consulta. Si algún dato no coincide con tus comprobantes, comunícate con Tesorería.</span>
+        <span className="pe-note"><Info size={14} style={{ flex: "none" }} /><span>Información de solo consulta{actualizado ? <>, actualizada por Tesorería el <b>{actualizado}</b></> : ""}. Si algún dato no coincide con tus comprobantes, comunícate con Tesorería.</span></span>
         <div className="xp-bar__right">
           <Imprimir />
           <a className="btn gold" href="/api/perito/expediente/excel" download><FileSpreadsheet size={15} /> Descargar en Excel</a>
@@ -72,8 +78,9 @@ export default async function MiExpedientePage() {
       )}
 
       <div className="tes-kpis">
-        <TesKpi label="Inversión 2025" value={money(p.inv2025)} sub="Ejercicio 2025 · proceso 2026" icon={<TrendingUp size={17} />} tone="info" />
-        <TesKpi label="Inversión 2026" value={money(p.inv2026)} sub="Ejercicio 2026 · proceso 2027" icon={<TrendingUp size={17} />} tone="gold" />
+        {ultimosEjercicios(p).map((a, i, arr) => (
+          <TesKpi key={a} label={`Inversión ${a}`} value={money(p.porEjercicio[a] ?? 0)} sub={`Ejercicio ${a} · proceso ${a + 1}`} icon={<TrendingUp size={17} />} tone={i === arr.length - 1 ? "gold" : "info"} />
+        ))}
         <TesKpi label="Registrado" value={money(p.registrado)} sub={`de ${money(p.esperado)} esperado`} icon={<Landmark size={17} />} tone="ok" />
         <TesKpi label="Saldo pendiente" value={money(p.saldo)} sub={`${p.pendientes} de ${p.analisis.length} conceptos`} icon={<AlertTriangle size={17} />} tone={p.saldo > 0 ? "bad" : "ok"} />
       </div>
@@ -173,8 +180,8 @@ export default async function MiExpedientePage() {
       {/* ── Pericias y refrendo ── Cursos ── */}
       <div className="pe-grid pe-grid--b">
         <section className="card pe-card">
-          <div className="xp-sec"><h3><BadgeCheck size={14} className="pe-ico" />Pericias 2026 · coordinadores y refrendo {CICLO_REFRENDO}</h3><small>{p.evaluaciones.length} pericias</small></div>
-          <div className="xp-group">Validación documental · padrón {CICLO_REFRENDO}</div>
+          <div className="xp-sec"><h3><BadgeCheck size={14} className="pe-ico" />Pericias · coordinadores y refrendo {ciclo}</h3><small>{p.evaluaciones.length} pericias</small></div>
+          <div className="xp-group">Validación documental · padrón {ciclo}</div>
           <dl className="pe-resumen pe-resumen--3">
             <div><dt>Título</dt><dd><span className={`xp-sit ${tonoEstado(val?.titulo ?? "PENDIENTE")}`}>{val?.titulo ?? "PENDIENTE DE VERIFICAR"}</span></dd></div>
             <div><dt>Cédula</dt><dd><span className={`xp-sit ${tonoEstado(val?.cedula ?? "PENDIENTE")}`}>{val?.cedula ?? "PENDIENTE DE VERIFICAR"}</span></dd></div>
@@ -183,7 +190,7 @@ export default async function MiExpedientePage() {
           {p.evaluaciones.length ? (
             <div className="pe-scroll">
               <table className="xp-table">
-                <thead><tr><th>Clave</th><th>Pericia / especialidad</th><th>Coordinador</th><th>Registro 2026</th><th className="c">Estatus refrendo</th></tr></thead>
+                <thead><tr><th>Clave</th><th>Pericia / especialidad</th><th>Coordinador</th><th>Clave de registro</th><th className="c">Estatus refrendo</th></tr></thead>
                 <tbody>
                   {p.evaluaciones.map(e => (
                     <tr key={e.id}>
@@ -201,7 +208,7 @@ export default async function MiExpedientePage() {
         </section>
 
         <section className="card pe-card">
-          <div className="xp-sec"><h3><GraduationCap size={14} className="pe-ico" />Cursos 2025–2026</h3><small>{p.cursos.length} cursos</small></div>
+          <div className="xp-sec"><h3><GraduationCap size={14} className="pe-ico" />Cursos {rangoAnios(p.cursos)}</h3><small>{p.cursos.length} cursos</small></div>
           {p.cursos.length ? (
             <div className="pe-scroll">
               <table className="xp-table">

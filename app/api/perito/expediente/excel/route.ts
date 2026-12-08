@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { cargarExpedientes, cargarCoordinadores } from "@/lib/peritosData"
 import { generarLibro } from "@/lib/peritosExport"
+import { ciclosRefrendo } from "@/lib/ejercicios"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -12,12 +13,12 @@ export async function GET() {
   const user = session?.user as any
   if (user?.role !== "PERITO" || !user?.id) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
 
-  // Se carga el padrón completo solo para conservar el número de hoja («PERITO NN») del libro;
-  // al archivo únicamente se exporta el expediente del propio perito.
-  const data = (await cargarExpedientes()).filter(p => p.id === user.id)
+  // Solo el expediente del propio perito (el número de hoja es fijo y viene en su registro).
+  const { vigente } = await ciclosRefrendo()
+  const data = await cargarExpedientes([user.id], vigente)
   if (!data.length) return NextResponse.json({ error: "Expediente no encontrado" }, { status: 404 })
 
-  const buf = await generarLibro(data, await cargarCoordinadores(), { individual: true })
+  const buf = await generarLibro(data, await cargarCoordinadores(), { individual: true, ciclo: vigente })
   const archivo = `Mi_Expediente_CIME_${data[0].nombre}`.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_")
   return new NextResponse(buf, {
     headers: {
