@@ -3296,15 +3296,7 @@ a.au-item:hover { border-color: color-mix(in srgb, var(--t) 45%, var(--line)); b
 .rp-status.ok { color: var(--ok); font-weight: 600; }
 .rp-status.bad { color: var(--bad); font-weight: 600; }
 .rp-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.rp-ghost {
-  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 8px;
-  font-size: .78rem; font-weight: 600; color: var(--fg-2); text-decoration: none;
-  background: var(--surface); border: 1px solid var(--line);
-  transition: color .2s, border-color .2s, background .2s, transform .2s;
-}
-.rp-ghost:hover { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); transform: translateY(-1px); }
-.rp-ghost.wa:hover { color: #128C4A; border-color: rgba(37,211,102,.5); background: rgba(37,211,102,.08); }
-.rp-ghost:focus-visible, .rp-main:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.rp-main:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .rp-main { min-width: 168px; justify-content: center; transition: background .2s, transform .15s; }
 .rp-main:active:not(:disabled) { transform: scale(.98); }
 .rp-main:disabled { cursor: default; opacity: 1; }
@@ -3314,7 +3306,6 @@ a.au-item:hover { border-color: color-mix(in srgb, var(--t) 45%, var(--line)); b
 @media (max-width: 640px) {
   .rp-actions { width: 100%; }
   .rp-main { flex: 1; min-width: 0; }
-  .rp-ghost span { display: none; }
 }
 
 /* ═══ Inicio de tesorería: pagos recientes + eventos ══════════════════ */

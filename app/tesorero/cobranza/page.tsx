@@ -147,8 +147,8 @@ export default async function CobranzaTesoreronPage() {
 
                 {/* Acciones de cobranza */}
                 <RecordatorioPago
-                  usuarioId={m.id} nombre={m.nombre} correo={m.correo} telefono={m.telefono}
-                  total={fmt(totalMiembro)} ultimo={ultimoRec.get(m.id) ?? null}
+                  usuarioId={m.id} correo={m.correo} telefono={m.telefono}
+                  ultimo={ultimoRec.get(m.id) ?? null}
                 />
               </div>
             )
