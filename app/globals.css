@@ -3374,3 +3374,73 @@ a.au-item:hover { border-color: color-mix(in srgb, var(--t) 45%, var(--line)); b
 @media (prefers-reduced-motion: reduce) { .hc, .hc-ov { animation: none; } }
 .xp-edit { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; font-weight: 700; color: #217346; text-decoration: none; padding: 3px 8px; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; }
 .xp-edit:hover { border-color: #CFE5D8; background: #F1F8F4; }
+
+/* ═══ Libros de Pagos y Facturas (motor HojaExcel) ════════════════════════ */
+.lx-kpis .hp-kpi { font: inherit; text-align: left; cursor: pointer; text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.lx-kpis .hp-kpi:hover:not(:disabled) { box-shadow: 0 6px 18px rgba(13,32,96,.08); transform: translateY(-1px); }
+.lx-kpis .hp-kpi:active:not(:disabled) { transform: translateY(0); }
+.lx-kpis .hp-kpi.on { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+.lx-kpis .hp-kpi:disabled { cursor: default; opacity: .75; }
+.lx-kpis .hp-kpi.gold b { color: #8C6A12; }
+.lx-kpis .hp-kpi:focus-visible { outline: 2px solid #E8C060; outline-offset: 2px; }
+.lx-grid td { vertical-align: middle; }
+.lx-miembro { display: grid; line-height: 1.2; min-width: 0; }
+.lx-miembro b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lx-miembro small { font-size: .68rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lx-tipo { display: inline-block; font-size: .68rem; font-weight: 700; padding: 1px 8px; border-radius: 6px; }
+.lx-tipo.col { background: #EEF3FC; color: var(--navy-2); }
+.lx-tipo.per { background: #FBF3DC; color: #8C6A12; }
+.lx-chip { display: inline-flex; align-items: center; gap: 4px; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-decoration: none; border: 1px solid transparent; white-space: nowrap; line-height: 1.5; transition: filter .15s; }
+.lx-chip:hover { filter: brightness(.96); }
+.lx-chip.ok { background: var(--ok-bg, #E7F6EE); color: var(--ok); }
+.lx-chip.warn { background: #FFF4DB; color: #8C5A00; }
+.lx-chip.bad { background: var(--bad-bg); color: var(--bad); }
+.lx-chip.info { background: #EEF3FC; color: var(--navy-2); }
+.lx-chip.ghost { border-color: var(--line-2); color: var(--navy); background: var(--surface); }
+.lx-chip.ghost:hover { border-color: var(--navy); }
+.lx-chip.off { color: var(--muted-2, #9AA3B2); background: transparent; border: 1px dashed var(--line-2); font-weight: 600; }
+.lx-files { display: inline-flex; gap: 5px; }
+.lx-mute { color: var(--muted-2, #9AA3B2); font-size: .76rem; display: inline-flex; align-items: center; gap: 5px; }
+.lx-uuid { font-size: .7rem; letter-spacing: .01em; }
+.lx-link { border: 0; background: none; padding: 0; color: var(--navy-2); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; font-size: inherit; text-transform: none; letter-spacing: 0; }
+.lx-acts { white-space: nowrap; text-align: right; }
+.lx-acts .hp-ico:not(.bad) { opacity: 1 !important; }
+.lx-solo { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .84rem; color: var(--fg); padding: 6px 4px; }
+.lx-vacio { display: inline-grid; justify-items: center; gap: 6px; max-width: 46ch; color: var(--muted); }
+.lx-vacio svg { color: var(--navy-2); }
+.lx-vacio b { color: var(--fg); font-size: .95rem; }
+.lx-vacio__btns { display: inline-flex; gap: 8px; margin-top: 6px; }
+.input.is-bad { border-color: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 14%, transparent); }
+
+/* Nuevo pago: buscador de miembros */
+.np-busca { width: 100%; }
+.np-lista { list-style: none; margin: 6px 0 0; padding: 4px; max-height: 210px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.np-lista button { width: 100%; display: grid; text-align: left; gap: 1px; padding: 7px 10px; border: 0; border-radius: 7px; background: transparent; font: inherit; cursor: pointer; color: var(--fg); }
+.np-lista button:hover, .np-lista button:focus-visible { background: var(--surface-2); outline: none; }
+.np-lista b { font-size: .84rem; font-weight: 600; }
+.np-lista small { font-size: .7rem; color: var(--muted); }
+.np-vacio { padding: 10px; font-size: .8rem; color: var(--muted); }
+.np-elegido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.np-elegido span { display: grid; }
+.np-elegido b { font-size: .88rem; }
+.np-elegido small { font-size: .72rem; color: var(--muted); }
+
+/* Nueva factura */
+.nf-modal { max-width: 720px; }
+.nf-xml { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--navy-2) 40%, var(--line)); background: #F5F8FE; font-size: .8rem; color: var(--fg); }
+.nf-xml svg { flex: none; color: var(--navy-2); }
+.nf-xml span { flex: 1; line-height: 1.4; }
+.nf-sep { display: flex; align-items: center; gap: 10px; margin: 2px 0; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.nf-sep::before, .nf-sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.nf-folio { display: grid; grid-template-columns: 72px 1fr; gap: 6px; }
+.rp-label .lx-link { margin-left: 6px; font-size: .7rem; }
+
+/* Resultado de importación */
+.ix-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.ix-lista li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); font-size: .8rem; }
+.ix-lista li span { display: grid; gap: 2px; min-width: 0; }
+.ix-lista li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-lista li small { color: var(--muted); line-height: 1.4; }
+.ix-lista li.creada svg { color: var(--ok); }
+.ix-lista li.omitida svg { color: var(--warn); }
+.ix-lista li.error svg { color: var(--bad); }

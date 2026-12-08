@@ -17,7 +17,7 @@ const corto = (s: string | null) => (s && s.startsWith("{") ? "registro completo
 const conDiff = (it: Item) => it.accion === "EDITAR" && !!it.campo && (it.antes !== null || it.despues !== null)
 
 /** Panel lateral con el historial de cambios (todos o de un perito). */
-export default function HistorialCambios({ peritoId, peritoNombre, onCerrar }: { peritoId?: string | null; peritoNombre?: string; onCerrar: () => void }) {
+export default function HistorialCambios({ peritoId, peritoNombre, entidades, titulo, onCerrar }: { peritoId?: string | null; peritoNombre?: string; entidades?: string[]; titulo?: string; onCerrar: () => void }) {
   const [items, setItems] = useState<Item[]>([])
   const [siguiente, setSiguiente] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -28,6 +28,7 @@ export default function HistorialCambios({ peritoId, peritoNombre, onCerrar }: {
     try {
       const q = new URLSearchParams({ limite: "50" })
       if (peritoId) q.set("perito", peritoId)
+      if (entidades?.length) q.set("entidad", entidades.join(","))
       if (antes) q.set("antes", antes)
       const r = await fetch(`/api/tesoreria/peritos/bitacora?${q}`)
       const j = await r.json()
@@ -35,7 +36,7 @@ export default function HistorialCambios({ peritoId, peritoNombre, onCerrar }: {
       setItems(prev => (antes ? [...prev, ...j.items] : j.items))
       setSiguiente(j.siguiente)
     } catch (e: any) { setError(e.message) } finally { setCargando(false) }
-  }, [peritoId])
+  }, [peritoId, entidades?.join(",")]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { cargar() }, [cargar])
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function HistorialCambios({ peritoId, peritoNombre, onCerrar }: {
           <span className="hc-h__ico"><History size={18} /></span>
           <div>
             <h2>Historial de cambios</h2>
-            <p>{peritoNombre ? `Expediente de ${peritoNombre}` : "Todos los peritos"} · quién cambió qué y cuándo</p>
+            <p>{titulo ?? (peritoNombre ? `Expediente de ${peritoNombre}` : "Todos los peritos")} · quién cambió qué y cuándo</p>
           </div>
           <button type="button" className="hc-x" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
         </header>
@@ -62,7 +63,7 @@ export default function HistorialCambios({ peritoId, peritoNombre, onCerrar }: {
             {items.map(it => {
               const d = dia(it.createdAt)
               const sep = d !== ultimoDia ? (ultimoDia = d) : null
-              const Ico = it.entidad === "pago" ? Wallet : it.accion === "CREAR" ? Plus : it.accion === "BORRAR" ? Trash2 : Pencil
+              const Ico = it.entidad === "pago" || (it.entidad === "pagos" && it.accion === "CREAR") ? Wallet : it.accion === "CREAR" ? Plus : it.accion === "BORRAR" ? Trash2 : Pencil
               return (
                 <li key={it.id}>
                   {sep && <div className="hc-dia">{sep}</div>}

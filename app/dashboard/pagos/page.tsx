@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import ReferenciaPago from "./ReferenciaPago"
 import PrecioIva from "@/components/PrecioIva"
 import TarifasVigentes from "@/components/TarifasVigentes"
+import MisFacturas from "@/components/MisFacturas"
 import { estadoRevision, parseComprobante, REVISION_UI } from "@/lib/comprobantes"
 
 export const dynamic = "force-dynamic"
@@ -132,6 +133,7 @@ export default async function PagosPage() {
           <div className="empty">Sin movimientos registrados</div>
         )}
       </div>
+      <MisFacturas usuarioId={userId} />
     </>
   )
 }

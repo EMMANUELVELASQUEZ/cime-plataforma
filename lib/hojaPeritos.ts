@@ -9,7 +9,7 @@
  */
 
 export type HojaId = "movimientos" | "adeudos" | "cursos" | "pericias"
-export type TipoCol = "texto" | "entero" | "dinero" | "bool" | "opcion" | "calculado"
+export type TipoCol = "texto" | "entero" | "dinero" | "bool" | "opcion" | "calculado" | "fecha"
 
 export interface Columna {
   key: string
@@ -17,6 +17,8 @@ export interface Columna {
   tipo: TipoCol
   ancho: number
   opciones?: readonly string[]
+  /** Texto que acompaña a cada opción (p. ej. «G03» → «Gastos en general»). */
+  etiquetas?: Record<string, string>
   /** Valor obligatorio (no se puede dejar vacío). */
   requerido?: boolean
   min?: number
@@ -179,6 +181,10 @@ export function interpretar(col: Columna, crudo: unknown): { ok: true; valor: st
   }
   switch (col.tipo) {
     case "texto": return { ok: true, valor: String(s).slice(0, 600) }
+    case "fecha": {
+      const f = fechaIso(String(s))
+      return f ? { ok: true, valor: f } : { ok: false, error: `«${col.label}» debe ser una fecha (dd/mm/aaaa).` }
+    }
     case "bool": {
       if (typeof s === "boolean") return { ok: true, valor: s }
       const v = String(s).toLowerCase()
@@ -202,3 +208,19 @@ export function interpretar(col: Columna, crudo: unknown): { ok: true; valor: st
     }
   }
 }
+
+/** «2026-12-08», «08/12/2026» u «8-12-26» → «2026-12-08» (o null si no es una fecha real). */
+export function fechaIso(v: string): string | null {
+  const t = v.trim()
+  let a: number, m: number, d: number
+  let r = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/)
+  if (r) { a = +r[1]; m = +r[2]; d = +r[3] }
+  else if ((r = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/))) { d = +r[1]; m = +r[2]; a = +r[3] < 100 ? 2000 + +r[3] : +r[3] }
+  else return null
+  const f = new Date(Date.UTC(a, m - 1, d))
+  if (a < 2000 || a > 2100 || f.getUTCMonth() !== m - 1 || f.getUTCDate() !== d) return null
+  return `${a}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+}
+
+/** «2026-12-08» → «08/12/2026». */
+export const fechaMx = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "")
