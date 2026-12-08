@@ -6,6 +6,7 @@ export interface DatosCfdi {
   serie: string; folio: string; fechaEmision: string; subtotal: number; iva: number; total: number
   rfc: string; razonSocial: string; regimen: string | null; codigoPostal: string | null; usoCfdi: string
   metodoPago: string; formaPago: string; uuid: string | null; concepto: string; emisorRfc: string | null
+  emisorNombre: string; emisorRegimen: string | null
   tipoComprobante: string
 }
 
@@ -45,6 +46,7 @@ export function leerCfdi(xml: string): DatosCfdi | { error: string } {
     regimen: attr(receptor, "RegimenFiscalReceptor"), codigoPostal: attr(receptor, "DomicilioFiscalReceptor"),
     usoCfdi: attr(receptor, "UsoCFDI") ?? "G03", metodoPago: attr(comp, "MetodoPago") ?? "PUE", formaPago: attr(comp, "FormaPago") ?? "99",
     uuid: (attr(timbre, "UUID") ?? "").toUpperCase() || null, concepto: concepto.slice(0, 600),
-    emisorRfc: attr(emisor, "Rfc"), tipoComprobante: attr(comp, "TipoDeComprobante") ?? "I",
+    emisorRfc: (attr(emisor, "Rfc") ?? "").toUpperCase() || null, emisorNombre: (attr(emisor, "Nombre") ?? "").toUpperCase(), emisorRegimen: attr(emisor, "RegimenFiscal"),
+    tipoComprobante: attr(comp, "TipoDeComprobante") ?? "I",
   }
 }

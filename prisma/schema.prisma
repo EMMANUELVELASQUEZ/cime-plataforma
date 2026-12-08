@@ -617,7 +617,7 @@ model BitacoraCambio {
 /// Libro de facturas (CFDI) que lleva Tesorería; se edita tipo Excel desde /tesorero/facturas.
 model Factura {
   id           String   @id @default(cuid())
-  serie        String    @default("")
+  serie        String   @default("")
   folio        String
   uuid         String?  @unique
   fechaEmision DateTime
@@ -662,4 +662,42 @@ model ArchivoFactura {
   factura   Factura  @relation(fields: [facturaId], references: [id], onDelete: Cascade)
 
   @@unique([facturaId, tipo])
+}
+
+/// Libro de Egresos (gastos del Colegio) — Tesorería y Admin.
+model Egreso {
+  id         String          @id @default(cuid())
+  fecha      DateTime
+  categoria  String
+  concepto   String
+  proveedor  String
+  rfc        String?
+  formaPago  String          @default("03")
+  referencia String?
+  subtotal   Float           @default(0)
+  iva        Float           @default(0)
+  total      Float           @default(0)
+  estado     String          @default("PAGADO")
+  uuid       String?         @unique
+  notas      String?
+  archivos   ArchivoEgreso[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([fecha])
+  @@index([categoria])
+}
+
+model ArchivoEgreso {
+  id        String   @id @default(cuid())
+  egresoId  String
+  egreso    Egreso   @relation(fields: [egresoId], references: [id], onDelete: Cascade)
+  tipo      String
+  nombre    String
+  mime      String
+  bytes     Int
+  datos     Bytes
+  createdAt DateTime @default(now())
+
+  @@unique([egresoId, tipo])
 }

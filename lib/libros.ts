@@ -85,3 +85,46 @@ export const claveMiembro = (u: { rol: string; numeroColegiado?: string | null; 
   u.rol === "PERITO"
     ? (u.numeroPerito ? `CIME-PER-${u.numeroPerito}` : u.numeroHoja ? `PERITO ${String(u.numeroHoja).padStart(2, "0")}` : "Perito")
     : u.numeroColegiado ? `CIME-VER-${u.numeroColegiado}` : "Colegiado"
+
+/* ── Libro de Egresos ───────────────────────────────────────────────────── */
+
+export const ESTADOS_EGRESO = ["PAGADO", "PENDIENTE", "CANCELADO"] as const
+/** Categorías del gasto (rubros del estado de resultados del Colegio). */
+export const CATEGORIAS_EGRESO = [
+  "Renta", "Servicios (luz, agua, internet, teléfono)", "Sueldos y honorarios", "Papelería y oficina", "Cursos y eventos",
+  "Mantenimiento", "Equipo y mobiliario", "Software y suscripciones", "Comisiones bancarias", "Impuestos y derechos",
+  "Cuotas a federaciones", "Publicidad y difusión", "Viáticos y traslados", "Otros gastos",
+] as const
+
+export const COLS_EGRESOS: Columna[] = [
+  { key: "fecha", label: "Fecha", tipo: "fecha", ancho: 104, requerido: true },
+  { key: "categoria", label: "Categoría", tipo: "opcion", ancho: 190, opciones: CATEGORIAS_EGRESO, requerido: true },
+  { key: "proveedor", label: "Proveedor", tipo: "texto", ancho: 230, requerido: true },
+  { key: "rfc", label: "RFC proveedor", tipo: "texto", ancho: 142, ayuda: "Opcional. 12 caracteres (moral) o 13 (física)" },
+  { key: "concepto", label: "Concepto", tipo: "texto", ancho: 270, requerido: true },
+  { key: "formaPago", label: "Forma", tipo: "opcion", ancho: 76, opciones: op(FORMA_PAGO), etiquetas: FORMA_PAGO, requerido: true },
+  { key: "referencia", label: "Referencia", tipo: "texto", ancho: 130, ayuda: "No. de cheque, de transferencia o de operación" },
+  { key: "subtotal", label: "Subtotal", tipo: "dinero", ancho: 112, suma: true },
+  { key: "iva", label: "IVA", tipo: "dinero", ancho: 100, suma: true },
+  { key: "total", label: "Total", tipo: "dinero", ancho: 120, suma: true, ayuda: "Se calcula como Subtotal + IVA (puedes corregirlo si hay retenciones)" },
+  { key: "estado", label: "Estado", tipo: "opcion", ancho: 112, opciones: ESTADOS_EGRESO, requerido: true },
+  { key: "uuid", label: "Folio fiscal (UUID)", tipo: "texto", ancho: 300, ayuda: "Se llena solo al subir el XML de la factura del proveedor" },
+  { key: "archivos", label: "PDF · XML", tipo: "calculado", ancho: 132 },
+  { key: "notas", label: "Notas", tipo: "texto", ancho: 220 },
+]
+
+/* ── Tarifas (planes de pago) ───────────────────────────────────────────── */
+
+export const TIPOS_PLAN = ["ANUALIDAD", "REFRENDO", "OTRO"] as const
+export const ETQ_TIPO_PLAN: Record<string, string> = { ANUALIDAD: "Anualidad", REFRENDO: "Refrendo", OTRO: "Otro" }
+
+export const COLS_TARIFAS: Columna[] = [
+  { key: "nombre", label: "Nombre del plan", tipo: "texto", ancho: 260, requerido: true, ayuda: "Así lo ven colegiados y peritos, p. ej. «Anualidad CIME 2027»" },
+  { key: "tipo", label: "Tipo", tipo: "opcion", ancho: 120, opciones: TIPOS_PLAN, etiquetas: ETQ_TIPO_PLAN, requerido: true },
+  { key: "descripcion", label: "Descripción", tipo: "texto", ancho: 320 },
+  { key: "monto", label: "Precio sin IVA", tipo: "dinero", ancho: 130, requerido: true, ayuda: "Precio antes de impuestos" },
+  { key: "iva", label: "Causa IVA", tipo: "bool", ancho: 96, ayuda: "Sí = al pagar se agrega 16 % de IVA" },
+  { key: "total", label: "Total a pagar", tipo: "calculado", ancho: 130 },
+  { key: "activo", label: "Vigente", tipo: "bool", ancho: 90, ayuda: "Solo los planes vigentes se muestran a colegiados y peritos" },
+  { key: "solicitudes", label: "Solicitudes", tipo: "calculado", ancho: 100 },
+]
