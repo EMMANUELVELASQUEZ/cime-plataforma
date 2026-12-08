@@ -11,6 +11,8 @@ model Usuario {
   id              String          @id @default(cuid())
   numeroColegiado String?         @unique
   numeroPerito    String?         @unique
+  /// Número fijo de hoja del expediente («PERITO 27»); no cambia al dar de alta o baja a otros peritos.
+  numeroHoja      Int?            @unique
   nombre          String
   cargo           String?
   correo          String          @unique
@@ -586,4 +588,26 @@ model CertificadoCurso {
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
   inscripcion   InscripcionCurso @relation(fields: [inscripcionId], references: [id], onDelete: Cascade)
+}
+
+/// Historial de cambios de Tesorería/Administración (quién, cuándo, qué y valor anterior → nuevo).
+model BitacoraCambio {
+  id          String   @id @default(cuid())
+  actorId     String?
+  actorNombre String
+  /// Perito afectado (si aplica); permite ver el historial por expediente.
+  peritoId    String?
+  /// movimientos | adeudos | cursos | pericias | peritos | padron | coordinadores | pago
+  entidad     String
+  entidadId   String?
+  /// CREAR | EDITAR | BORRAR
+  accion      String
+  campo       String?
+  antes       String?
+  despues     String?
+  resumen     String
+  createdAt   DateTime @default(now())
+
+  @@index([peritoId, createdAt])
+  @@index([createdAt])
 }

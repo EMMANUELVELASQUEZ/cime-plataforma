@@ -1,7 +1,7 @@
 import * as XLSX from "xlsx"
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Lectura del libro «CIME Expedientes Peritos» (formato unificado 2025–2027).
+   Lectura del libro «CIME Expedientes Peritos» (formato unificado; cualquier año y ciclo).
    Hojas reconocidas:
      BASE HISTÓRICA · PERITO NN · PADRÓN 2027 · EVALUACIONES 2027 ·
      COORDINADORES OFICIALES · CURSOS 2025-2026
@@ -44,6 +44,8 @@ export interface LibroPeritos {
   coordinadores: CoordinadorX[]
   hojas: string[]
   advertencias: string[]
+  /** Ciclo de refrendo leído del nombre de la hoja (PADRÓN AAAA). */
+  ciclo: number
 }
 
 export const CICLO_REFRENDO = 2027
@@ -192,7 +194,10 @@ export function leerLibro(buf: ArrayBuffer | Buffer): LibroPeritos {
   })
 
   if (!peritos.size) advertencias.push("El archivo no contiene información de peritos con el formato esperado.")
-  return { peritos, coordinadores, hojas: wb.SheetNames, advertencias }
+  // Ciclo de refrendo: el año del nombre de la hoja («PADRÓN 2028», «EVALUACIONES 2028»)
+  const anioHoja = (h: string | undefined | null) => { const m = h?.match(/(20\d{2})/); return m ? Number(m[1]) : null }
+  const ciclo = anioHoja(hPadron) ?? anioHoja(hEval) ?? CICLO_REFRENDO
+  return { peritos, coordinadores, hojas: wb.SheetNames, advertencias, ciclo }
 }
 
 /* ─── Cálculos compartidos (pantalla y Excel) ─── */

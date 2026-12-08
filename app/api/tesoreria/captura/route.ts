@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { randomBytes } from "crypto"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { actorActual, registrarCambios } from "@/lib/bitacora"
 import { esYmd, mediodia, MESES_CORTOS } from "@/lib/tesoreria"
 
 export const dynamic = "force-dynamic"
@@ -93,6 +94,11 @@ export async function POST(req: Request) {
 
   try {
     await prisma.$transaction(ops)
+    const peritos = limpios.filter(l => l.rol === "PERITO")
+    if (peritos.length) await registrarCambios(await actorActual(), peritos.map(l => ({
+      peritoId: l.usuarioId, entidad: "pago", accion: "CREAR" as const, campo: "total", despues: Math.round((l.subtotal + l.iva) * 100) / 100,
+      resumen: `Capturó ingreso de ${(Math.round((l.subtotal + l.iva) * 100) / 100).toLocaleString("es-MX", { style: "currency", currency: "MXN" })} · ${l.concepto} (Captura de ingresos)`,
+    })))
   } catch (e: any) {
     if (e?.code === "P2002") return NextResponse.json({ error: "Se repitió un folio; vuelve a guardar." }, { status: 409 })
     return NextResponse.json({ error: "No se pudo guardar la captura." }, { status: 500 })

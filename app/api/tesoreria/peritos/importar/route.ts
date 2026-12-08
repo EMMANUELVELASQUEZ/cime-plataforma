@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { leerLibro, emparejar, CICLO_REFRENDO, type PeritoX } from "@/lib/peritosExcel"
+import { leerLibro, emparejar, type PeritoX } from "@/lib/peritosExcel"
+import { actorActual, registrarCambios } from "@/lib/bitacora"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -100,13 +101,13 @@ export async function POST(req: Request) {
         await tx.formacionPerito.createMany({ data: datos.cursos.map((c, i) => ({ ...c, orden: i, estado: "ACREDITADO", usuarioId })) })
       }
       if (sec.has("evaluaciones") && datos.evaluaciones.length) {
-        await tx.evaluacionPerito.deleteMany({ where: { usuarioId, ciclo: CICLO_REFRENDO } })
-        await tx.evaluacionPerito.createMany({ data: datos.evaluaciones.map(e => ({ ...e, ciclo: CICLO_REFRENDO, usuarioId })) })
+        await tx.evaluacionPerito.deleteMany({ where: { usuarioId, ciclo: libro.ciclo } })
+        await tx.evaluacionPerito.createMany({ data: datos.evaluaciones.map(e => ({ ...e, ciclo: libro.ciclo, usuarioId })) })
       }
       if (sec.has("padron") && datos.padron) {
         await tx.validacionPerito.upsert({
-          where: { usuarioId_ciclo: { usuarioId, ciclo: CICLO_REFRENDO } },
-          create: { usuarioId, ciclo: CICLO_REFRENDO, ...datos.padron },
+          where: { usuarioId_ciclo: { usuarioId, ciclo: libro.ciclo } },
+          create: { usuarioId, ciclo: libro.ciclo, ...datos.padron },
           update: datos.padron,
         })
       }
@@ -114,6 +115,12 @@ export async function POST(req: Request) {
     if (sec.has("coordinadores")) for (const c of libro.coordinadores)
       await tx.coordinadorPericia.upsert({ where: { numero: c.numero }, create: c, update: c })
   }, { timeout: 120_000, maxWait: 10_000 })
+
+  const secciones = Array.from(sec).join(", ")
+  await registrarCambios(await actorActual(), lista.map(({ usuario, datos }) => ({
+    peritoId: usuario.id, entidad: "importacion", accion: "EDITAR" as const,
+    resumen: `Importó desde Excel (${secciones}; ciclo ${libro.ciclo}): ${datos.movimientos.length} movimientos, ${datos.analisis.length} conceptos, ${datos.cursos.length} cursos, ${datos.evaluaciones.length} pericias · ${usuario.nombre}`,
+  })))
 
   return NextResponse.json({ ok: true, importado: true, secciones: Array.from(sec), ...resumen })
 }

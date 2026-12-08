@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { actorActual, registrarCambios, diferencias } from "@/lib/bitacora"
 
 export const dynamic = "force-dynamic"
 
@@ -26,5 +27,8 @@ export async function PATCH(req: Request) {
     where: { numero },
     data: { ...(estatus && { estatus }), ...("coordinador" in b && { coordinador: t(b.coordinador) }) },
   })
+  await registrarCambios(await actorActual(), diferencias(
+    { entidad: "coordinadores", entidadId: c.id, titulo: `Coordinador · No. ${c.numero} ${c.pericia}` },
+    existe as any, c as any, { estatus: "Estatus", coordinador: "Coordinador oficial" }))
   return NextResponse.json(c)
 }

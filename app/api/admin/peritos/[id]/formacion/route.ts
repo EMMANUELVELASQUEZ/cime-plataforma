@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { actorActual, registrarCambio } from "@/lib/bitacora"
 
 export const dynamic = "force-dynamic"
 
@@ -33,12 +34,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       orden: Number(orden) || 0,
     },
   })
+  await registrarCambio(await actorActual(), { peritoId: params.id, entidad: "cursos", entidadId: item.id, accion: "CREAR", resumen: `Agregó el curso «${item.nombre}» (${item.anio})` })
   return NextResponse.json(item, { status: 201 })
 }
 
-export async function DELETE(req: NextRequest, _ctx: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   if (!await checkAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 403 })
-  const { id } = await req.json()
-  await prisma.formacionPerito.delete({ where: { id } })
+  const { id } = await req.json().catch(() => ({}))
+  // Solo se borra si el curso pertenece a este perito
+  const actual = await prisma.formacionPerito.findFirst({ where: { id: String(id ?? ""), usuarioId: params.id } })
+  if (!actual) return NextResponse.json({ error: "Curso no encontrado" }, { status: 404 })
+  await prisma.formacionPerito.delete({ where: { id: actual.id } })
+  await registrarCambio(await actorActual(), { peritoId: params.id, entidad: "cursos", entidadId: actual.id, accion: "BORRAR", antes: actual, resumen: `Eliminó el curso «${actual.nombre}» (${actual.anio})` })
   return NextResponse.json({ ok: true })
 }

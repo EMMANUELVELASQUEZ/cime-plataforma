@@ -6,9 +6,9 @@ import { FileSpreadsheet, Upload, X, CheckCircle2, AlertTriangle, Loader2 } from
 const SECCIONES = [
   { k: "movimientos", l: "Movimientos (base histórica)" },
   { k: "analisis", l: "Análisis esperado vs. registrado" },
-  { k: "cursos", l: "Cursos 2025–2026" },
-  { k: "padron", l: "Padrón 2027 (título, cédula)" },
-  { k: "evaluaciones", l: "Evaluaciones 2027" },
+  { k: "cursos", l: "Cursos" },
+  { k: "padron", l: "Padrón (título, cédula)" },
+  { k: "evaluaciones", l: "Evaluaciones de pericias" },
   { k: "coordinadores", l: "Coordinadores oficiales" },
 ] as const
 
