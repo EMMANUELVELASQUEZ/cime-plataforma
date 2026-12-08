@@ -261,6 +261,8 @@ export default function HojaPeritos({ peritos: inicial, planas: planasIni, hojaI
   function onKeyGrid(e: React.KeyboardEvent) {
     if (pago || alta || historial) return
     if (edit !== null) {
+      // Las teclas escritas dentro del cuadro de edición las maneja el propio cuadro
+      if (e.target !== e.currentTarget) return
       // Teclas que llegan antes de que el cuadro de edición tome el foco
       if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); cambiarEdicion(edit + e.key) }
       return
