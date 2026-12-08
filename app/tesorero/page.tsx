@@ -4,10 +4,11 @@ import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import {
   TrendingUp, Wallet, Hourglass, Users, CalendarClock,
-  CreditCard, PieChart, Receipt, MessageCircle, ClipboardPen, CalendarDays,
+  CreditCard, PieChart, Receipt, MessageCircle, ClipboardPen, CalendarDays, ChevronRight,
 } from "lucide-react"
+import AvisosCarousel from "@/components/AvisosCarousel"
 import { TesTile } from "@/components/tesoreria/TesUI"
-import { HeroInicio, FichasInicio, saludoActual, fechaHoy } from "@/components/inicio/Inicio3D"
+import { HeroInicio, FichasInicio, saludoActual, fechaHoy, type Ficha } from "@/components/inicio/Inicio3D"
 
 export const dynamic = "force-dynamic"
 
@@ -24,6 +25,8 @@ export default async function TesoreronPage() {
     ingresosMes, ingresoTotal,
     ultimosPagos,
     porVencer,
+    avisosCarousel,
+    eventos,
   ] = await Promise.all([
     prisma.usuario.count({ where: { rol: "COLEGIADO" } }),
     prisma.usuario.count({ where: { rol: "PERITO" } }),
@@ -45,6 +48,8 @@ export default async function TesoreronPage() {
         estado: "POR_RENOVAR",
       },
     }),
+    prisma.aviso.findMany({ orderBy: [{ fijado: "desc" }, { createdAt: "desc" }], take: 8 }),
+    prisma.evento.findMany({ where: { fecha: { gte: new Date() } }, orderBy: { fecha: "asc" }, take: 4 }),
   ])
 
   const pagosPagados = pagosCount - pagosPendientes
@@ -63,6 +68,14 @@ export default async function TesoreronPage() {
 
   const nombre = (session.user?.name ?? "").split(" ").slice(0, 2).join(" ")
   const ico = { size: 17, strokeWidth: 1.9 } as const
+
+  const fichas: Ficha[] = [
+    { href: "/tesorero/reportes", icon: TrendingUp, valor: fmt(ingresosMes._sum.monto ?? 0), label: "Ingresos del mes", nota: "Pagos confirmados", tono: "ok" },
+    { href: "/tesorero/reportes", icon: Wallet, valor: fmt(ingresoTotal._sum.monto ?? 0), label: "Total recaudado", nota: "Histórico acumulado", tono: "gold" },
+    { href: "/tesorero/cobranza", icon: Hourglass, valor: pagosPendientes, label: pagosPendientes === 1 ? "Pago pendiente" : "Pagos pendientes", nota: `${pctPagados}% cobrado`, tono: pagosPendientes > 10 ? "bad" : "warn" },
+    { href: "/tesorero/pagos", icon: Users, valor: totalColegiados + totalPeritos, label: "Miembros", nota: `${totalColegiados} colegiados · ${totalPeritos} peritos`, tono: "blue" },
+    { href: "/tesorero/cobranza", icon: CalendarClock, valor: porVencer, label: "Por renovar", nota: "Vigencia próxima a vencer", tono: porVencer > 0 ? "warn" : "teal" },
+  ]
 
   return (
     <>
@@ -83,13 +96,18 @@ export default async function TesoreronPage() {
         }}
       />
 
-      <FichasInicio etiqueta="Resumen de tesorería" items={[
-        { href: "/tesorero/reportes", icon: TrendingUp, valor: fmt(ingresosMes._sum.monto ?? 0), label: "Ingresos del mes", nota: "Pagos confirmados", tono: "ok" },
-        { href: "/tesorero/reportes", icon: Wallet, valor: fmt(ingresoTotal._sum.monto ?? 0), label: "Total recaudado", nota: "Histórico acumulado", tono: "gold" },
-        { href: "/tesorero/cobranza", icon: Hourglass, valor: pagosPendientes, label: pagosPendientes === 1 ? "Pago pendiente" : "Pagos pendientes", nota: `${pctPagados}% cobrado`, tono: pagosPendientes > 10 ? "bad" : "warn" },
-        { href: "/tesorero/pagos", icon: Users, valor: totalColegiados + totalPeritos, label: "Miembros", nota: `${totalColegiados} colegiados · ${totalPeritos} peritos`, tono: "blue" },
-        { href: "/tesorero/cobranza", icon: CalendarClock, valor: porVencer, label: "Por renovar", nota: "Vigencia próxima a vencer", tono: porVencer > 0 ? "warn" : "teal" },
-      ]} />
+      {avisosCarousel.length > 0 ? (
+        <div className="hx-split">
+          <FichasInicio etiqueta="Resumen de tesorería" items={fichas} vertical titulo="Resumen de tesorería" />
+          <AvisosCarousel
+            avisos={avisosCarousel.map(a => ({ ...a, createdAt: a.createdAt.toISOString() }))}
+            titulo="Avisos del Colegio"
+            href="/tesorero/avisos"
+          />
+        </div>
+      ) : (
+        <FichasInicio etiqueta="Resumen de tesorería" items={fichas} />
+      )}
 
       <div className="tes-tiles">
         <TesTile href="/tesorero/captura"          label="Captura de ingresos" desc="Registrar cantidades por lote"   icon={<ClipboardPen {...ico} />} />
@@ -102,6 +120,7 @@ export default async function TesoreronPage() {
         <TesTile href="/tesorero/mensajes"         label="Mensajes"           desc="Comunicación con miembros"        icon={<MessageCircle {...ico} />} />
       </div>
 
+      <div className="tes-bottom">
       {/* Recent payments */}
       <div className="card">
         <div style={{ padding: "16px 24px 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -141,6 +160,42 @@ export default async function TesoreronPage() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Próximos eventos */}
+      <section className="hm-sec tes-events">
+        <div className="hm-sec__h">
+          <h2>Próximos eventos</h2>
+          <Link href="/tesorero/calendario" className="hm-more">Ver calendario <ChevronRight size={15} /></Link>
+        </div>
+        {eventos.length > 0 ? (
+          <ul className="hm-list">
+            {eventos.map(ev => {
+              const f = new Date(ev.fecha)
+              const dia = f.toLocaleDateString("es-MX", { day: "numeric", timeZone: "America/Mexico_City" })
+              const mes = f.toLocaleDateString("es-MX", { month: "short", timeZone: "America/Mexico_City" }).replace(".", "")
+              return (
+                <li key={ev.id}>
+                  <Link href="/tesorero/calendario" className="hm-row">
+                    <span className="hm-date-chip"><b>{dia}</b><small>{mes}</small></span>
+                    <span className="hm-row__txt">
+                      <b>{ev.titulo}</b>
+                      <small>{[ev.tipo, ev.hora, ev.lugar].filter(Boolean).join(" · ")}</small>
+                    </span>
+                    <ChevronRight size={16} className="hm-row__go" />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <div className="hm-list tes-events__empty">
+            <CalendarDays size={22} />
+            <b>Sin eventos próximos</b>
+            <span>Cuando el Colegio programe uno, aparecerá aquí.</span>
+          </div>
+        )}
+      </section>
       </div>
     </>
   )
