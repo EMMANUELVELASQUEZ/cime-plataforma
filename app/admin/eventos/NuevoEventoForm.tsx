@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -22,8 +23,10 @@ export default function NuevoEventoForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault(); setMsg("")
     setLoading(true)
-    await fetch("/api/admin/eventos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) })
-    setLoading(false); setMsg("Evento agregado.")
+    const ok = await peticion("/api/admin/eventos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) })
+    setLoading(false)
+    if (!ok) return
+    setMsg("Evento agregado.")
     setForm({ titulo: "", fecha: "", hora: "18:00", lugar: "", tipo: "", audiencia: "todos" })
     router.refresh()
   }

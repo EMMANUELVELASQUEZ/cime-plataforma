@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs"
 import { EstadoColegiado } from "@prisma/client"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 
@@ -18,7 +19,7 @@ async function guard(id: string) {
 }
 
 /** { accion: "clave", password } | { accion: "estado", activo: boolean } — cambia solo ese dato. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+async function _PATCH(req: Request, { params }: { params: { id: string } }) {
   const g = await guard(params.id)
   if (g.error) return g.error
   const body = await req.json().catch(() => ({}))
@@ -37,7 +38,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json({ error: "Acción no válida." }, { status: 400 })
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+async function _DELETE(_req: Request, { params }: { params: { id: string } }) {
   const g = await guard(params.id)
   if (g.error) return g.error
   // Las relaciones están en cascada: eliminar borraría pagos, expedientes y cobranza.
@@ -53,3 +54,6 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   await prisma.usuario.delete({ where: { id: params.id } })
   return NextResponse.json({ ok: true })
 }
+
+export const PATCH = seguro(_PATCH, "admin/cuentas/[id]")
+export const DELETE = seguro(_DELETE, "admin/cuentas/[id]")

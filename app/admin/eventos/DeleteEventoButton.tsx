@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -8,8 +9,8 @@ export default function DeleteEventoButton({ id }: { id: string }) {
   async function del() {
     if (!confirm("¿Eliminar este evento?")) return
     setLoading(true)
-    await fetch(`/api/admin/eventos/${id}`, { method: "DELETE" })
-    setLoading(false); router.refresh()
+    const ok = await peticion(`/api/admin/eventos/${id}`, { method: "DELETE" })
+    setLoading(false); if (ok) router.refresh()
   }
   return (
     <button className="btn sm ghost" style={{ color: "var(--bad)" }} onClick={del} disabled={loading}>

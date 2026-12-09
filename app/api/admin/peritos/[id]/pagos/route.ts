@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { actorActual, registrarCambio, registrarCambios, diferencias } from "@/lib/bitacora"
+import { seguro } from "@/lib/apiSeguro"
 
 const ETQ = { anio: "Año", concepto: "Concepto", monto: "Esperado", pagado: "Registrado", estado: "Situación", notas: "Observación" }
 const nombreDe = async (id: string) => (await prisma.usuario.findUnique({ where: { id }, select: { nombre: true } }))?.nombre ?? ""
@@ -14,7 +15,7 @@ async function requireTesoreroOrAdmin() {
   return session
 }
 
-export async function GET(
+async function _GET(
   _req: Request,
   { params }: { params: { id: string } }
 ) {
@@ -34,7 +35,7 @@ export async function GET(
   }
 }
 
-export async function POST(
+async function _POST(
   req: Request,
   { params }: { params: { id: string } }
 ) {
@@ -75,7 +76,7 @@ export async function POST(
   }
 }
 
-export async function PUT(
+async function _PUT(
   req: Request,
   { params }: { params: { id: string } }
 ) {
@@ -128,7 +129,7 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
+async function _DELETE(
   req: Request,
   { params }: { params: { id: string } }
 ) {
@@ -161,3 +162,8 @@ export async function DELETE(
     return NextResponse.json({ error: "Error al eliminar pago" }, { status: 500 })
   }
 }
+
+export const GET = seguro(_GET, "admin/peritos/[id]/pagos")
+export const POST = seguro(_POST, "admin/peritos/[id]/pagos")
+export const PUT = seguro(_PUT, "admin/peritos/[id]/pagos")
+export const DELETE = seguro(_DELETE, "admin/peritos/[id]/pagos")

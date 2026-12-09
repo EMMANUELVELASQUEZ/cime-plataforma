@@ -1,3 +1,4 @@
+import { plural } from "@/lib/texto"
 import { auth } from "@/lib/auth"
 import { redirect, notFound } from "next/navigation"
 import Link from "next/link"
@@ -71,7 +72,7 @@ export default async function ExpedientePeritoPage({ params, searchParams }: { p
         />
 
         <section className="card" style={{ padding: 0, overflow: "hidden" }}>
-          <div className="xp-sec"><h3><GraduationCap size={14} style={{ verticalAlign: -2, marginRight: 6 }} />Cursos {rangoAnios(p.cursos)}</h3><small>{p.cursos.length} cursos</small></div>
+          <div className="xp-sec"><h3><GraduationCap size={14} style={{ verticalAlign: -2, marginRight: 6 }} />Cursos {rangoAnios(p.cursos)}</h3><small>{plural(p.cursos.length, "curso")}</small></div>
           {p.cursos.length ? (
             <table className="xp-table">
               <thead><tr><th>Año · mes</th><th>Curso</th><th className="c">Acredita</th></tr></thead>

@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
   return session && (session.user as any)?.role === "ADMIN" ? session : null
 }
 
-export async function DELETE(
+async function _DELETE(
   _: Request,
   { params }: { params: { id: string; entradaId: string } }
 ) {
@@ -15,7 +16,9 @@ export async function DELETE(
   try {
     await prisma.entradaExpediente.delete({ where: { id: params.entradaId } })
     return NextResponse.json({ ok: true })
-  } catch {
-    return NextResponse.json({ error: "Error al eliminar entrada" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/expedientes/[id]/entradas/[entradaId]", "Error al eliminar entrada")
   }
 }
+
+export const DELETE = seguro(_DELETE, "admin/expedientes/[id]/entradas/[entradaId]")

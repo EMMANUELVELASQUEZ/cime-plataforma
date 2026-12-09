@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState, useEffect } from "react"
 
 type Especialidad = { id: string; numero: number; nombre: string; claveRegistro: string }
@@ -84,10 +85,11 @@ export default function ExpedientePeritoHub({ peritoId, peritoNombre }: { perito
 
   async function deleteEspecialidad(id: string) {
     if (!confirm("¿Eliminar esta especialidad?")) return
-    await fetch(`/api/admin/peritos/${peritoId}/especialidades`, {
+    const ok = await peticion(`/api/admin/peritos/${peritoId}/especialidades`, {
       method: "DELETE", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     })
+    if (!ok) return
     await reload()
     flash("Especialidad eliminada")
   }
@@ -114,10 +116,11 @@ export default function ExpedientePeritoHub({ peritoId, peritoNombre }: { perito
 
   async function deleteFormacion(id: string) {
     if (!confirm("¿Eliminar este registro de formación?")) return
-    await fetch(`/api/admin/peritos/${peritoId}/formacion`, {
+    const ok = await peticion(`/api/admin/peritos/${peritoId}/formacion`, {
       method: "DELETE", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     })
+    if (!ok) return
     await reload()
     flash("Registro eliminado")
   }

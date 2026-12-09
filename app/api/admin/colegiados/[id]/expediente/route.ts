@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+async function _POST(req: Request, { params }: { params: { id: string } }) {
   const session = await auth()
   if (!session || (session.user as any)?.role !== "ADMIN")
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
@@ -23,7 +24,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       data: { expedienteId: expediente.id, tipo: tipo ?? "NOTA", titulo, contenido, autor },
     })
     return NextResponse.json(entrada, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: "Error al agregar entrada" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/colegiados/[id]/expediente", "Error al agregar entrada")
   }
 }
+
+export const POST = seguro(_POST, "admin/colegiados/[id]/expediente")

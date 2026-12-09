@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { TIPOS_AVISO, detectarPlataforma, enlaceValido, textoMensaje, type TipoAviso } from "@/lib/avisosCurso"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 
@@ -13,7 +14,7 @@ async function requireAdmin() {
 const txt = (v: unknown, max = 2000) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 
 /** GET → avisos del curso con conteo de lecturas. */
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+async function _GET(_: Request, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   const avisos = await prisma.avisoCurso.findMany({
     where: { cursoId: params.id },
@@ -27,7 +28,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
  * POST { tipo, titulo, mensaje, enlace?, fechaReunion? (ISO con zona), duracionMin?, idReunion?, codigoAcceso?, fijado?, notificar? }
  * Publica el aviso y, si notificar ≠ false, lo envía a la bandeja de Mensajes de cada inscrito.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+async function _POST(req: Request, { params }: { params: { id: string } }) {
   const session = await requireAdmin()
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   const b = await req.json().catch(() => ({}))
@@ -78,3 +79,6 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   }
   return NextResponse.json({ aviso, notificados }, { status: 201 })
 }
+
+export const GET = seguro(_GET, "admin/cursos/[id]/avisos")
+export const POST = seguro(_POST, "admin/cursos/[id]/avisos")

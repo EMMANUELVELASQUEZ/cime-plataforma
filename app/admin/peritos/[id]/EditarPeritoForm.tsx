@@ -202,7 +202,7 @@ export default function EditarPeritoForm({ perito }: { perito: PeritoData }) {
                   <input className="input" type={showPwd ? "text" : "password"} value={form.password}
                     onChange={e => set("password", e.target.value)} placeholder="Mínimo 12 caracteres"
                     style={{ paddingRight: 40, fontFamily: showPwd ? "monospace" : undefined }} />
-                  <button type="button" onClick={() => setShowPwd(v => !v)}
+                  <button type="button" onClick={() => setShowPwd(v => !v)} aria-label={showPwd ? "Ocultar contraseña" : "Mostrar contraseña"} title={showPwd ? "Ocultar contraseña" : "Mostrar contraseña"}
                     style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--muted)" }}>
                     <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                       {showPwd ? <><path d="M17.94 17.94a10.07 10.07 0 0 1-5.94 1.94C5 20 1 12 1 12a18.09 18.09 0 0 1 2.77-3.47" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><line x1="1" y1="1" x2="23" y2="23" /></>
@@ -213,7 +213,7 @@ export default function EditarPeritoForm({ perito }: { perito: PeritoData }) {
                 <button type="button" className="btn" onClick={generate} title="Generar contraseña segura">
                   <svg className="ico sm" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>
                 </button>
-                <button type="button" className="btn" onClick={copyPwd}
+                <button type="button" className="btn" onClick={copyPwd} aria-label="Copiar contraseña" title="Copiar contraseña"
                   style={{ background: copied ? "#10b981" : undefined, color: copied ? "#fff" : undefined }}>
                   {copied ? "" : (
                     <svg className="ico sm" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M8 8m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" /><path d="M16 8v-2a2 2 0 0 0 -2 -2h-8a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h2" /></svg>

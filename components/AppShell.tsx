@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import Notificaciones from "@/components/Notificaciones"
 import { signOut } from "next-auth/react"
 import {
  LayoutDashboard, GraduationCap, Calendar, FileCheck, Megaphone,
@@ -258,7 +259,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
     {
       group: "Tesorero",
       items: [
-        { href: "/tesorero",           icon: <LayoutDashboard size={18} strokeWidth={1.75} />, label: "Dashboard" },
+        { href: "/tesorero",           icon: <LayoutDashboard size={18} strokeWidth={1.75} />, label: "Panel del Tesorero" },
         { href: "/tesorero/captura",   icon: <ClipboardPen    size={18} strokeWidth={1.75} />, label: "Captura de ingresos" },
         { href: "/tesorero/calendario",icon: <CalendarDays    size={18} strokeWidth={1.75} />, label: "Calendario financiero" },
         { href: "/tesorero/pagos",     icon: <CreditCard      size={18} strokeWidth={1.75} />, label: "Gestión de Pagos" },
@@ -329,7 +330,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
     {
       group: "Panel Financiero",
       items: [
-        { href: "/tesorero",                    icon: <LayoutDashboard size={18} strokeWidth={1.75} />, label: "Dashboard" },
+        { href: "/tesorero",                    icon: <LayoutDashboard size={18} strokeWidth={1.75} />, label: "Inicio" },
         { href: "/tesorero/captura",            icon: <ClipboardPen    size={18} strokeWidth={1.75} />, label: "Captura de ingresos" },
         { href: "/tesorero/calendario",         icon: <CalendarDays    size={18} strokeWidth={1.75} />, label: "Calendario financiero" },
         { href: "/tesorero/pagos",              icon: <CreditCard      size={18} strokeWidth={1.75} />, label: "Gestión de Pagos" },
@@ -723,6 +724,7 @@ export default function AppShell({ children, user, pageTitle }: AppShellProps) {
         <main className="view flex-1">
           {children}
         </main>
+        <Notificaciones />
       </div>
 
       {/* Bottom navigation bar (mobile only)  */}

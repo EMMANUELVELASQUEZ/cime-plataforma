@@ -1,3 +1,4 @@
+import { plural } from "@/lib/texto"
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import {
@@ -208,7 +209,7 @@ export default async function MiExpedientePage() {
         </section>
 
         <section className="card pe-card">
-          <div className="xp-sec"><h3><GraduationCap size={14} className="pe-ico" />Cursos {rangoAnios(p.cursos)}</h3><small>{p.cursos.length} cursos</small></div>
+          <div className="xp-sec"><h3><GraduationCap size={14} className="pe-ico" />Cursos {rangoAnios(p.cursos)}</h3><small>{plural(p.cursos.length, "curso")}</small></div>
           {p.cursos.length ? (
             <div className="pe-scroll">
               <table className="xp-table">

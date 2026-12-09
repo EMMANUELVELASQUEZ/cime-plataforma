@@ -539,6 +539,7 @@ export default function AdminMensajesPage() {
                 />
                 <button
                   onClick={sendMessage}
+            aria-label="Enviar mensaje" title="Enviar mensaje"
                   disabled={!input.trim() || sending}
                   style={{
                     width: 40, height: 40, borderRadius: "50%", flexShrink: 0,

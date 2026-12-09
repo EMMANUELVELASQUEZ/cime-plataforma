@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
@@ -10,7 +11,7 @@ async function requireAdmin() {
 
 const ESTADOS_VALIDOS = ["PENDIENTE", "CONTACTADO", "ACTIVO", "RECHAZADO"]
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+async function _PATCH(req: Request, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   try {
     const body = await req.json()
@@ -29,7 +30,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       },
     })
     return NextResponse.json(solicitud)
-  } catch {
-    return NextResponse.json({ error: "Error al actualizar solicitud" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/solicitudes/[id]", "Error al actualizar solicitud")
   }
 }
+
+export const PATCH = seguro(_PATCH, "admin/solicitudes/[id]")

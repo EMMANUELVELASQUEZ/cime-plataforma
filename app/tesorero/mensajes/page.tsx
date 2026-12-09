@@ -201,6 +201,7 @@ export default function ColegiadoMensajesPage() {
           />
           <button
             onClick={sendMessage}
+            aria-label="Enviar mensaje" title="Enviar mensaje"
             disabled={!input.trim() || sending}
             style={{
               width: 36,

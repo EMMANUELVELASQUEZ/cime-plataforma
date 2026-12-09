@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState, useEffect, useRef } from "react"
 
 // Types 
@@ -46,8 +47,8 @@ function MiembroCard({ m, onDelete }: { m: Miembro; onDelete: (id: string) => vo
   async function handleDelete() {
     if (!confirm(`¿Eliminar a ${m.nombre} del directorio?`)) return
     setDeleting(true)
-    await fetch(`/api/admin/directorio/${m.id}`, { method: "DELETE" })
-    onDelete(m.id)
+    const ok = await peticion(`/api/admin/directorio/${m.id}`, { method: "DELETE" })
+    if (ok) onDelete(m.id); else setDeleting(false)
   }
 
   return (

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { adminAula, errAula } from "@/lib/aulaAdmin"
 import { EXT_CERTIFICADO, actualizarAvanceAula, leerArchivo, recalcularHoras } from "@/lib/aula"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -15,7 +16,7 @@ async function inscripcion(cursoId: string, inscripcionId: unknown) {
  *   Sube (o reemplaza) el certificado en Word/PDF y, si se indica, da por concluido el curso del participante.
  *   Sin archivo y con concluir=1 solo concluye el curso.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+async function _POST(req: Request, { params }: { params: { id: string } }) {
   const yo = await adminAula()
   if (!yo) return errAula("No autorizado", 401)
   const fd = await req.formData().catch(() => null)
@@ -41,7 +42,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 }
 
 /** DELETE { inscripcionId, reabrir?: boolean } → quita el certificado; con reabrir, el curso vuelve a «en curso». */
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+async function _DELETE(req: Request, { params }: { params: { id: string } }) {
   if (!await adminAula()) return errAula("No autorizado", 401)
   const b = await req.json().catch(() => ({}))
   const insc = await inscripcion(params.id, b.inscripcionId)
@@ -53,3 +54,6 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   }
   return NextResponse.json({ ok: true })
 }
+
+export const POST = seguro(_POST, "admin/cursos/[id]/certificados")
+export const DELETE = seguro(_DELETE, "admin/cursos/[id]/certificados")

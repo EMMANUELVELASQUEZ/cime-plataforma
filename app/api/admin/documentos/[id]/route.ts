@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
   return session && (session.user as any)?.role === "ADMIN" ? session : null
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+async function _PATCH(req: Request, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   const { nombre, descripcion, categoria } = await req.json()
   try {
@@ -16,17 +17,20 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       data: { nombre: nombre?.trim(), descripcion: descripcion?.trim() || null, categoria: categoria || "General" }
     })
     return NextResponse.json(doc)
-  } catch {
-    return NextResponse.json({ error: "Error al actualizar" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/documentos/[id]", "Error al actualizar")
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+async function _DELETE(_req: Request, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   try {
     await prisma.documentoAdmin.delete({ where: { id: params.id } })
     return NextResponse.json({ ok: true })
-  } catch {
-    return NextResponse.json({ error: "Error al eliminar" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/documentos/[id]", "Error al eliminar")
   }
 }
+
+export const PATCH = seguro(_PATCH, "admin/documentos/[id]")
+export const DELETE = seguro(_DELETE, "admin/documentos/[id]")

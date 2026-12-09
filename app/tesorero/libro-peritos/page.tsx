@@ -1,3 +1,4 @@
+import { plural } from "@/lib/texto"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import {
@@ -144,7 +145,7 @@ export default async function LibroPeritosPage({ searchParams }: { searchParams:
                   <div><dt>Saldo</dt><dd className={p.saldo > 0 ? "bad" : "ok"}>{money(p.saldo)}</dd></div>
                 </dl>
                 <div className="lb-exp__foot">
-                  <span>{p.movimientosConImporte} mov. · {p.cursos.length} cursos · {p.evaluaciones.length} pericias</span>
+                  <span>{p.movimientosConImporte} mov. · {plural(p.cursos.length, "curso")} · {plural(p.evaluaciones.length, "pericia")}</span>
                   <span className={`xp-sit ${tono(p.validacion?.validacion ?? "PENDIENTE")}`}>{p.validacion?.validacion ?? "PENDIENTE"}</span>
                 </div>
                 <span className="lb-exp__go">Abrir expediente <ArrowRight size={14} /></span>

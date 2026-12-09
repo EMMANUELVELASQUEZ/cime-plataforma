@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
   return session && (session.user as any)?.role === "ADMIN" ? session : null
 }
 
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+async function _GET(_: Request, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   try {
     const exp = await prisma.expediente.findUnique({
@@ -19,12 +20,12 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
     })
     if (!exp) return NextResponse.json({ error: "No encontrado" }, { status: 404 })
     return NextResponse.json(exp)
-  } catch {
-    return NextResponse.json({ error: "Error al obtener expediente" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/expedientes/[id]", "Error al obtener expediente")
   }
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+async function _PATCH(req: Request, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   try {
     const body = await req.json()
@@ -39,17 +40,21 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       include: { entradas: { orderBy: { createdAt: "desc" } }, usuario: { select: { nombre: true, numeroColegiado: true, especialidad: true, estado: true } } },
     })
     return NextResponse.json(exp)
-  } catch {
-    return NextResponse.json({ error: "Error al actualizar expediente" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/expedientes/[id]", "Error al actualizar expediente")
   }
 }
 
-export async function DELETE(_: Request, { params }: { params: { id: string } }) {
+async function _DELETE(_: Request, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   try {
     await prisma.expediente.delete({ where: { id: params.id } })
     return NextResponse.json({ ok: true })
-  } catch {
-    return NextResponse.json({ error: "Error al eliminar expediente" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/expedientes/[id]", "Error al eliminar expediente")
   }
 }
+
+export const GET = seguro(_GET, "admin/expedientes/[id]")
+export const PATCH = seguro(_PATCH, "admin/expedientes/[id]")
+export const DELETE = seguro(_DELETE, "admin/expedientes/[id]")

@@ -1,5 +1,6 @@
 "use client"
 
+import { plural } from "@/lib/texto"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
@@ -172,9 +173,9 @@ export default function LibroPagos({ filas: inicial, miembros, anio, anios, carg
       </div>
 
       <div className="hp-kpis lx-kpis">
-        <button type="button" className={`hp-kpi ok ${estado === "PAGADO" ? "on" : ""}`} onClick={() => setEstado(estado === "PAGADO" ? "" : "PAGADO")}><span>Cobrado</span><b>{dinero(kpi.s(kpi.pag))}</b><small>{kpi.pag.length} pagos</small></button>
+        <button type="button" className={`hp-kpi ok ${estado === "PAGADO" ? "on" : ""}`} onClick={() => setEstado(estado === "PAGADO" ? "" : "PAGADO")}><span>Cobrado</span><b>{dinero(kpi.s(kpi.pag))}</b><small>{plural(kpi.pag.length, "pago")}</small></button>
         <button type="button" className={`hp-kpi warn ${estado === "PENDIENTE" ? "on" : ""}`} onClick={() => setEstado(estado === "PENDIENTE" ? "" : "PENDIENTE")}><span>Por cobrar</span><b>{dinero(kpi.s(kpi.pen))}</b><small>{kpi.pen.length} pendientes</small></button>
-        <button type="button" className={`hp-kpi bad ${estado === "VENCIDO" ? "on" : ""}`} onClick={() => setEstado(estado === "VENCIDO" ? "" : "VENCIDO")}><span>Vencido</span><b>{dinero(kpi.s(kpi.ven))}</b><small>{kpi.ven.length} pagos</small></button>
+        <button type="button" className={`hp-kpi bad ${estado === "VENCIDO" ? "on" : ""}`} onClick={() => setEstado(estado === "VENCIDO" ? "" : "VENCIDO")}><span>Vencido</span><b>{dinero(kpi.s(kpi.ven))}</b><small>{plural(kpi.ven.length, "pago")}</small></button>
         <a className="hp-kpi gold" href="/tesorero/facturas"><span>Cobrado sin factura</span><b>{kpi.sinFactura.length}</b><small>{dinero(kpi.s(kpi.sinFactura))} · ir a Facturas</small></a>
       </div>
 

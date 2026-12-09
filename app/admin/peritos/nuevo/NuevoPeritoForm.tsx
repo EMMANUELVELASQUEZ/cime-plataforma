@@ -272,7 +272,7 @@ export default function NuevoPeritoForm() {
                     minLength={12}
                     style={{ paddingRight: 40, fontFamily: showPwd ? "monospace" : undefined, letterSpacing: showPwd ? ".1em" : undefined }}
                   />
-                  <button type="button" onClick={() => setShowPwd(v => !v)}
+                  <button type="button" onClick={() => setShowPwd(v => !v)} aria-label={showPwd ? "Ocultar contraseña" : "Mostrar contraseña"} title={showPwd ? "Ocultar contraseña" : "Mostrar contraseña"}
                     style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--muted)", padding: 2 }}>
                     <svg style={{ width: 16, height: 16 }} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
                       {showPwd

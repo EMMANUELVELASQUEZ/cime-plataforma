@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { flujoPorMes, ymd } from "@/lib/tesoreria"
+import { plural } from "@/lib/texto"
 import Link from "next/link"
 import {
   TrendingUp, Wallet, Hourglass, Users, CalendarClock,
@@ -17,12 +19,12 @@ export default async function TesoreronPage() {
   if (!session) redirect("/login")
 
   const hoy = new Date()
-  const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1)
+  const mesKey = ymd(hoy).slice(0, 7), anioKey = mesKey.slice(0, 4)
 
   const [
     totalColegiados, totalPeritos,
     pagosCount, pagosPendientes,
-    ingresosMes, ingresoTotal,
+    flujo,
     ultimosPagos,
     porVencer,
     avisosCarousel,
@@ -32,8 +34,7 @@ export default async function TesoreronPage() {
     prisma.usuario.count({ where: { rol: "PERITO" } }),
     prisma.pago.count(),
     prisma.pago.count({ where: { estado: "PENDIENTE" } }),
-    prisma.pago.aggregate({ where: { estado: "PAGADO", createdAt: { gte: inicioMes } }, _sum: { monto: true } }),
-    prisma.pago.aggregate({ where: { estado: "PAGADO" }, _sum: { monto: true } }),
+    flujoPorMes(Number(anioKey)),
     prisma.pago.findMany({
       orderBy: { createdAt: "desc" },
       take: 8,
@@ -52,6 +53,10 @@ export default async function TesoreronPage() {
     prisma.evento.findMany({ where: { fecha: { gte: new Date() } }, orderBy: { fecha: "asc" }, take: 4 }),
   ])
 
+  // Ingresos = pagos cobrados + movimientos contables del libro de peritos; egresos = gastos pagados (igual que Reportes)
+  const sumaAnio = (o: Record<string, number>) => Object.entries(o).reduce((t, [k, v]) => (k.startsWith(anioKey) ? t + v : t), 0)
+  const ingresosMes = flujo.ingresos[mesKey] ?? 0, egresosMes = flujo.egresos[mesKey] ?? 0
+  const balanceAnio = Math.round((sumaAnio(flujo.ingresos) - sumaAnio(flujo.egresos)) * 100) / 100
   const pagosPagados = pagosCount - pagosPendientes
   const pctPagados = pagosCount > 0 ? Math.round(pagosPagados / pagosCount * 100) : 0
 
@@ -70,10 +75,10 @@ export default async function TesoreronPage() {
   const ico = { size: 17, strokeWidth: 1.9 } as const
 
   const fichas: Ficha[] = [
-    { href: "/tesorero/reportes", icon: TrendingUp, valor: fmt(ingresosMes._sum.monto ?? 0), label: "Ingresos del mes", nota: "Pagos confirmados", tono: "ok" },
-    { href: "/tesorero/reportes", icon: Wallet, valor: fmt(ingresoTotal._sum.monto ?? 0), label: "Total recaudado", nota: "Histórico acumulado", tono: "gold" },
+    { href: "/tesorero/reportes", icon: TrendingUp, valor: fmt(ingresosMes), label: "Ingresos del mes", nota: egresosMes ? `Egresos del mes: ${fmt(egresosMes)}` : "Pagos y peritos", tono: "ok" },
+    { href: "/tesorero/reportes", icon: Wallet, valor: fmt(balanceAnio), label: `Balance ${anioKey}`, nota: "Ingresos − egresos del año", tono: balanceAnio < 0 ? "bad" : "gold" },
     { href: "/tesorero/cobranza", icon: Hourglass, valor: pagosPendientes, label: pagosPendientes === 1 ? "Pago pendiente" : "Pagos pendientes", nota: `${pctPagados}% cobrado`, tono: pagosPendientes > 10 ? "bad" : "warn" },
-    { href: "/tesorero/pagos", icon: Users, valor: totalColegiados + totalPeritos, label: "Miembros", nota: `${totalColegiados} colegiados · ${totalPeritos} peritos`, tono: "blue" },
+    { href: "/tesorero/pagos", icon: Users, valor: totalColegiados + totalPeritos, label: "Miembros", nota: `${plural(totalColegiados, "colegiado")} · ${plural(totalPeritos, "perito")}`, tono: "blue" },
     { href: "/tesorero/cobranza", icon: CalendarClock, valor: porVencer, label: "Por renovar", nota: "Vigencia próxima a vencer", tono: porVencer > 0 ? "warn" : "teal" },
   ]
 
@@ -90,7 +95,7 @@ export default async function TesoreronPage() {
         ]}
         panel={{
           etiqueta: `Ingresos de ${hoy.toLocaleDateString("es-MX", { month: "long", timeZone: "America/Mexico_City" })}`,
-          valor: fmt(ingresosMes._sum.monto ?? 0),
+          valor: fmt(ingresosMes),
           anillo: pctPagados,
           nota: <><b>{pctPagados}%</b> de los pagos registrados ya está cobrado</>,
         }}

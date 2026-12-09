@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState, useRef } from "react"
 import {
  Plus, Trash2, ChevronDown, ChevronRight, Pencil, Check, X,
@@ -121,10 +122,11 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
   async function addModulo() {
     const titulo = `Módulo ${modulos.length + 1}`
     setLoading("modulo-new")
-    const res = await fetch(`/api/admin/cursos/${cursoId}/modulos`, {
+    const res = await peticion(`/api/admin/cursos/${cursoId}/modulos`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ titulo }),
     })
+    if (!res) { setLoading(null); return }
     const m = await res.json()
     setModulos(prev => [...prev, m])
     setExpanded(prev => ({ ...prev, [m.id]: true }))
@@ -137,10 +139,11 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
   async function saveModulo(moduloId: string) {
     if (!editTitulo.trim()) return cancelEdit()
     setLoading(`modulo-${moduloId}`)
-    await fetch(`/api/admin/cursos/${cursoId}/modulos/${moduloId}`, {
+    const ok = await peticion(`/api/admin/cursos/${cursoId}/modulos/${moduloId}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ titulo: editTitulo }),
     })
+    if (!ok) { setLoading(null); return }
     setModulos(prev => prev.map(m => m.id === moduloId ? { ...m, titulo: editTitulo } : m))
     cancelEdit()
     setLoading(null)
@@ -149,7 +152,8 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
   async function deleteModulo(moduloId: string) {
     if (!confirm("¿Eliminar este módulo y todas sus lecciones?")) return
     setLoading(`del-modulo-${moduloId}`)
-    await fetch(`/api/admin/cursos/${cursoId}/modulos/${moduloId}`, { method: "DELETE" })
+    const ok = await peticion(`/api/admin/cursos/${cursoId}/modulos/${moduloId}`, { method: "DELETE" })
+    if (!ok) { setLoading(null); return }
     setModulos(prev => prev.filter(m => m.id !== moduloId))
     setLoading(null)
   }
@@ -158,10 +162,11 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
   async function addLeccion(moduloId: string) {
     if (!leccionTitulo.trim()) return
     setLoading(`leccion-${moduloId}`)
-    const res = await fetch(`/api/admin/lecciones`, {
+    const res = await peticion(`/api/admin/lecciones`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ moduloId, titulo: leccionTitulo }),
     })
+    if (!res) { setLoading(null); return }
     const lec = await res.json()
     setModulos(prev => prev.map(m =>
       m.id === moduloId ? { ...m, lecciones: [...m.lecciones, lec] } : m
@@ -174,10 +179,11 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
   async function saveLeccion(leccionId: string, moduloId: string) {
     if (!editTitulo.trim()) return cancelEdit()
     setLoading(`leccion-save-${leccionId}`)
-    await fetch(`/api/admin/lecciones/${leccionId}`, {
+    const ok = await peticion(`/api/admin/lecciones/${leccionId}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ titulo: editTitulo }),
     })
+    if (!ok) { setLoading(null); return }
     setModulos(prev => prev.map(m =>
       m.id === moduloId
         ? { ...m, lecciones: m.lecciones.map(l => l.id === leccionId ? { ...l, titulo: editTitulo } : l) }
@@ -190,7 +196,8 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
   async function deleteLeccion(leccionId: string, moduloId: string) {
     if (!confirm("¿Eliminar esta lección y todos sus recursos?")) return
     setLoading(`del-leccion-${leccionId}`)
-    await fetch(`/api/admin/lecciones/${leccionId}`, { method: "DELETE" })
+    const ok = await peticion(`/api/admin/lecciones/${leccionId}`, { method: "DELETE" })
+    if (!ok) { setLoading(null); return }
     setModulos(prev => prev.map(m =>
       m.id === moduloId ? { ...m, lecciones: m.lecciones.filter(l => l.id !== leccionId) } : m
     ))
@@ -255,10 +262,11 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
       tamano = uploaded.tamano
     }
 
-    const res = await fetch("/api/admin/recursos", {
+    const res = await peticion("/api/admin/recursos", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ leccionId: showAddRecurso, tipo: recursoTipo, titulo: recursoTitulo, url, contenido, tamano }),
     })
+    if (!res) { setLoading(null); return }
     const recurso = await res.json()
 
     setModulos(prev => prev.map(m => ({
@@ -273,7 +281,8 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
 
   async function deleteRecurso(recursoId: string, leccionId: string) {
     setLoading(`del-recurso-${recursoId}`)
-    await fetch(`/api/admin/recursos/${recursoId}`, { method: "DELETE" })
+    const ok = await peticion(`/api/admin/recursos/${recursoId}`, { method: "DELETE" })
+    if (!ok) { setLoading(null); return }
     setModulos(prev => prev.map(m => ({
       ...m,
       lecciones: m.lecciones.map(l =>
@@ -324,7 +333,7 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
             <div key={modulo.id} className="editor-module">
               {/* Module header */}
               <div className="editor-module-head">
-                <button className="icon-btn" onClick={() => setExpanded(p => ({ ...p, [modulo.id]: !isOpen }))}>
+                <button className="icon-btn" aria-label={isOpen ? "Contraer módulo" : "Expandir módulo"} title={isOpen ? "Contraer módulo" : "Expandir módulo"} onClick={() => setExpanded(p => ({ ...p, [modulo.id]: !isOpen }))}>
                   {isOpen ? <ChevronDown size={16} strokeWidth={2} /> : <ChevronRight size={16} strokeWidth={2} />}
                 </button>
                 <div style={{ width: 28, height: 28, borderRadius: 7, background: "var(--brand)", display: "grid", placeItems: "center", flexShrink: 0 }}>
@@ -359,10 +368,10 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
                   </div>
                 ) : (
                   <div style={{ display: "flex", gap: 4 }}>
-                    <button className="btn sm ghost" onClick={() => { setEditingModulo(modulo.id); setEditTitulo(modulo.titulo) }}>
+                    <button className="btn sm ghost" aria-label="Renombrar módulo" title="Renombrar módulo" onClick={() => { setEditingModulo(modulo.id); setEditTitulo(modulo.titulo) }}>
                       <Pencil size={13} strokeWidth={2} />
                     </button>
-                    <button className="btn sm ghost danger" onClick={() => deleteModulo(modulo.id)} disabled={loading === `del-modulo-${modulo.id}`}>
+                    <button className="btn sm ghost danger" aria-label="Eliminar módulo" title="Eliminar módulo" onClick={() => deleteModulo(modulo.id)} disabled={loading === `del-modulo-${modulo.id}`}>
                       {loading === `del-modulo-${modulo.id}` ? <Loader2 size={13} className="spin" /> : <Trash2 size={13} strokeWidth={2} />}
                     </button>
                   </div>
@@ -406,10 +415,10 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
                               <button className="btn sm ghost" onClick={() => openAddRecurso(leccion.id)}>
                                 <Plus size={13} strokeWidth={2} /> Recurso
                               </button>
-                              <button className="btn sm ghost" onClick={() => { setEditingLeccion(leccion.id); setEditTitulo(leccion.titulo) }}>
+                              <button className="btn sm ghost" aria-label="Renombrar lección" title="Renombrar lección" onClick={() => { setEditingLeccion(leccion.id); setEditTitulo(leccion.titulo) }}>
                                 <Pencil size={12} strokeWidth={2} />
                               </button>
-                              <button className="btn sm ghost danger" onClick={() => deleteLeccion(leccion.id, modulo.id)}>
+                              <button className="btn sm ghost danger" aria-label="Eliminar lección" title="Eliminar lección" onClick={() => deleteLeccion(leccion.id, modulo.id)}>
                                 <Trash2 size={12} strokeWidth={2} />
                               </button>
                             </div>
@@ -446,6 +455,7 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
                             )}
                             <button
                               className="btn sm ghost danger"
+                              aria-label="Eliminar recurso" title="Eliminar recurso"
                               onClick={() => deleteRecurso(recurso.id, leccion.id)}
                               disabled={loading === `del-recurso-${recurso.id}`}
                             >
@@ -508,7 +518,7 @@ export default function CursoEditorClient({ cursoId, curso }: { cursoId: string;
             <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>Agregar recurso</h3>
             <p style={{ fontSize: ".8rem", color: "var(--muted)", marginTop: 2 }}>Sube un archivo o agrega un enlace</p>
           </div>
-          <button className="icon-btn" onClick={closeDialog}><X size={18} strokeWidth={2} /></button>
+          <button className="icon-btn" aria-label="Cerrar" title="Cerrar" onClick={closeDialog}><X size={18} strokeWidth={2} /></button>
         </div>
 
         <div className="dlg-b">

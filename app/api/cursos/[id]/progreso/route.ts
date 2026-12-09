@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro } from "@/lib/apiSeguro"
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+async function _POST(req: Request, { params }: { params: { id: string } }) {
   const session = await auth()
   const userId = (session?.user as any)?.id
   if (!userId) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
@@ -54,3 +55,5 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return NextResponse.json({ error: "Error al registrar progreso" }, { status: 500 })
   }
 }
+
+export const POST = seguro(_POST, "cursos/[id]/progreso")

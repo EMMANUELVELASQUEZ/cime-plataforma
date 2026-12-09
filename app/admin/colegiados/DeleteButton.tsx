@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -9,10 +10,10 @@ export default function DeleteButton({ id, nombre }: { id: string; nombre: strin
 
   async function handleDelete() {
     setLoading(true)
-    await fetch(`/api/admin/colegiados/${id}`, { method: "DELETE" })
+    const ok = await peticion(`/api/admin/colegiados/${id}`, { method: "DELETE" })
     setLoading(false)
     setConfirm(false)
-    router.refresh()
+    if (ok) router.refresh()
   }
 
   if (confirm) {

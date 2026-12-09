@@ -1,3 +1,4 @@
+import { plural } from "@/lib/texto"
 import { auth }   from "@/lib/auth"
 import { prisma }  from "@/lib/prisma"
 import Link        from "next/link"
@@ -115,8 +116,8 @@ export default async function AdminDashboard() {
   const pct = (a: number, b: number) => b > 0 ? Math.round(a / b * 100) : 0
 
   const fichas: Ficha[] = [
-    { href: "/admin/colegiados", icon: Users, valor: totalColegiados, label: "Colegiados", nota: `${vigentesC} vigentes · ${pct(vigentesC, totalColegiados)}%`, tono: "blue" },
-    { href: "/admin/peritos", icon: Shield, valor: totalPeritos, label: "Peritos registrados", nota: `${vigentesP} vigentes`, tono: "teal" },
+    { href: "/admin/colegiados", icon: Users, valor: totalColegiados, label: "Colegiados", nota: `${plural(vigentesC, "vigente")} · ${pct(vigentesC, totalColegiados)}%`, tono: "blue" },
+    { href: "/admin/peritos", icon: Shield, valor: totalPeritos, label: "Peritos registrados", nota: plural(vigentesP, "vigente"), tono: "teal" },
     { href: "/admin/pagos", icon: CreditCard, valor: pagosPendCount, label: pagosPendCount === 1 ? "Pago pendiente" : "Pagos pendientes", nota: pagosPendCount > 0 ? `${fmtMoney(pagosPendMonto)} por cobrar` : "Sin adeudos", tono: pagosPendCount > 0 ? "warn" : "ok" },
     { href: "/admin/mensajes", icon: MessageCircle, valor: mensajesSinLeer, label: mensajesSinLeer === 1 ? "Mensaje sin responder" : "Mensajes sin responder", nota: mensajesSinLeer > 0 ? "Requieren atención" : "Al día", tono: mensajesSinLeer > 0 ? "bad" : "blue" },
     { href: "/admin/cursos", icon: GraduationCap, valor: cursosActivos, label: "Cursos activos", nota: `${totalCursos} en catálogo`, tono: "violet" },
@@ -140,7 +141,7 @@ export default async function AdminDashboard() {
           valor: totalColegiados + totalPeritos,
           unidad: "miembros",
           anillo: pct(vigentesC + vigentesP, totalColegiados + totalPeritos),
-          nota: <><b>{vigentesC + vigentesP}</b> vigentes · {totalColegiados} colegiados · {totalPeritos} peritos</>,
+          nota: <><b>{vigentesC + vigentesP}</b> {vigentesC + vigentesP === 1 ? "vigente" : "vigentes"} · {plural(totalColegiados, "colegiado")} · {plural(totalPeritos, "perito")}</>,
         }}
       />
 
@@ -239,7 +240,7 @@ export default async function AdminDashboard() {
                       {est.label}
                     </span>
                     {/* Link */}
-                    <Link href={profileHref} style={{
+                    <Link href={profileHref} aria-label={`Ver expediente de ${m.nombre}`} title="Ver expediente" style={{
                       display: "inline-flex", alignItems: "center", justifyContent: "center",
                       width: 32, height: 32, borderRadius: 8, flexShrink: 0,
                       background: "var(--surface-raised)", border: "1px solid var(--line)",

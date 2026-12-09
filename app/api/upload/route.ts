@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
+import { seguro } from "@/lib/apiSeguro"
 
 const ALLOWED_TYPES: Record<string, string> = {
   // Documents
@@ -28,7 +29,7 @@ const ALLOWED_TYPES: Record<string, string> = {
 // Vercel function body limit is 4.5 MB; base64 adds ~33% overhead, so cap at 3 MB raw
 const MAX_BYTES = 3 * 1024 * 1024
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   const session = await auth()
   if (!session || (session.user as any)?.role !== "ADMIN")
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
@@ -59,3 +60,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 }
+
+export const POST = seguro(_POST, "upload")

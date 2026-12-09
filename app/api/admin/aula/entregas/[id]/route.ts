@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { adminAula, errAula } from "@/lib/aulaAdmin"
 import { actualizarAvanceAula } from "@/lib/aula"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic"
  * PATCH { accion: "calificar", calificacion, comentario }  → califica y devuelve el trabajo
  * PATCH { accion: "reabrir", comentario? }                  → lo regresa al participante para que lo corrija y vuelva a entregar
  */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+async function _PATCH(req: Request, { params }: { params: { id: string } }) {
   const yo = await adminAula()
   if (!yo) return errAula("No autorizado", 401)
   const b = await req.json().catch(() => ({}))
@@ -44,3 +45,5 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
   return errAula("Acción no válida.")
 }
+
+export const PATCH = seguro(_PATCH, "admin/aula/entregas/[id]")
