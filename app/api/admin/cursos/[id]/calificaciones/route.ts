@@ -1,12 +1,13 @@
 import { prisma } from "@/lib/prisma"
 import { adminAula } from "@/lib/aulaAdmin"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 
 const csv = (v: unknown) => { const s = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
 
 /** Libro de calificaciones del aula en CSV (se abre en Excel). */
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+async function _GET(_: Request, { params }: { params: { id: string } }) {
   if (!await adminAula()) return new Response("No autorizado", { status: 401 })
   const curso = await prisma.curso.findUnique({
     where: { id: params.id },
@@ -31,3 +32,5 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="calificaciones-${curso.codigo}.csv"` },
   })
 }
+
+export const GET = seguro(_GET, "admin/cursos/[id]/calificaciones")

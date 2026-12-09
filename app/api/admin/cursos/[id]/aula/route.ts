@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { adminAula, errAula, leerPublicacion } from "@/lib/aulaAdmin"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
 /** POST multipart → publica en el «Trabajo de clase» del curso (material, grabación, tarea o examen). */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+async function _POST(req: Request, { params }: { params: { id: string } }) {
   const yo = await adminAula()
   if (!yo) return errAula("No autorizado", 401)
   const curso = await prisma.curso.findUnique({ where: { id: params.id }, select: { id: true } })
@@ -24,3 +25,5 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   })
   return NextResponse.json(pub, { status: 201 })
 }
+
+export const POST = seguro(_POST, "admin/cursos/[id]/aula")

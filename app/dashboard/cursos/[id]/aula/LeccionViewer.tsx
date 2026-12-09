@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState, useCallback } from "react"
 import Link from "next/link"
 import {
@@ -282,11 +283,12 @@ export default function LeccionViewer({
   async function marcarCompleta() {
     if (!leccionId || completadas.has(leccionId)) return
     setMarking(true)
-    await fetch(`/api/cursos/${curso.id}/progreso`, {
+    const ok = await peticion(`/api/cursos/${curso.id}/progreso`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ leccionId }),
     })
+    if (!ok) { setMarking(false); return }
     setCompletadas(prev => { const s = new Set(prev); s.add(leccionId); return s })
     setMarking(false)
     if (leccionSiguiente) setLeccionId(leccionSiguiente.id)

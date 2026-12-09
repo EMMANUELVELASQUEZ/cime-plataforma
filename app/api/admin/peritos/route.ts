@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { actorActual, registrarCambio } from "@/lib/bitacora"
 import { Rol, EstadoColegiado } from "@prisma/client"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
@@ -11,7 +12,7 @@ async function requireAdmin() {
   return session
 }
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
 
   const body = await req.json()
@@ -59,7 +60,9 @@ export async function POST(req: Request) {
     await registrarCambio(await actorActual(), { peritoId: usuario.id, entidad: "peritos", entidadId: usuario.id, accion: "CREAR", resumen: `Dio de alta al perito ${usuario.nombre}` })
 
     return NextResponse.json({ id: usuario.id, nombre: usuario.nombre }, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: "Error al crear el perito" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/peritos", "Error al crear el perito")
   }
 }
+
+export const POST = seguro(_POST, "admin/peritos")

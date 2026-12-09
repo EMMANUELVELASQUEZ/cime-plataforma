@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+async function _PATCH(req: Request, { params }: { params: { id: string } }) {
   const session = await auth()
   if (!session || (session.user as any)?.role !== "ADMIN")
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
@@ -17,7 +18,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   try {
     const updated = await prisma.inscripcionCurso.update({ where: { id: params.id }, data })
     return NextResponse.json(updated)
-  } catch {
-    return NextResponse.json({ error: "Error al actualizar inscripción" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/inscripciones/[id]", "Error al actualizar inscripción")
   }
 }
+
+export const PATCH = seguro(_PATCH, "admin/inscripciones/[id]")

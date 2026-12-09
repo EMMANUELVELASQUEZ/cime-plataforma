@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
@@ -8,7 +9,7 @@ async function requireAdmin() {
   return session
 }
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
 
   const body = await req.json()
@@ -40,7 +41,9 @@ export async function POST(req: Request) {
     })
 
     return NextResponse.json({ enviados: destinatarios.length })
-  } catch {
-    return NextResponse.json({ error: "Error al enviar el comunicado." }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/mensajes/broadcast", "Error al enviar el comunicado.")
   }
 }
+
+export const POST = seguro(_POST, "admin/mensajes/broadcast")

@@ -89,10 +89,12 @@ export default async function PeritoInicio() {
           ...(usuario.ciudad ? [{ texto: usuario.ciudad }] : []),
         ]}
         panel={{
-          etiqueta: "Vigencia del registro",
-          valor: usuario.vigencia ?? "Sin registrar",
+          etiqueta: usuario.vigencia ? "Vigencia del registro" : "Estatus del registro",
+          valor: usuario.vigencia ?? est.label,
           icono: <Award size={28} strokeWidth={1.8} />,
-          nota: <>Estatus: <b>{est.label}</b>{usuario.cedula ? <> · Cédula {usuario.cedula}</> : null}</>,
+          nota: usuario.vigencia
+            ? <>Estatus: <b>{est.label}</b>{usuario.cedula ? <> · Cédula {usuario.cedula}</> : null}</>
+            : <>Fecha de vigencia por registrar{usuario.cedula ? <> · Cédula {usuario.cedula}</> : null}</>,
         }}
       />
 

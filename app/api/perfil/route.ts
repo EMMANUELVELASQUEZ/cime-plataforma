@@ -2,8 +2,9 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
+import { seguro } from "@/lib/apiSeguro"
 
-export async function PATCH(req: Request) {
+async function _PATCH(req: Request) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   const userId = (session.user as any)?.id
@@ -21,3 +22,5 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Error al actualizar perfil" }, { status: 500 })
   }
 }
+
+export const PATCH = seguro(_PATCH, "perfil")

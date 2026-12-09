@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
@@ -8,7 +9,7 @@ async function requireAdmin() {
   return session
 }
 
-export async function GET() {
+async function _GET() {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   try {
     const planes = await prisma.planPago.findMany({
@@ -16,12 +17,12 @@ export async function GET() {
       include: { _count: { select: { solicitudes: true } } },
     })
     return NextResponse.json(planes)
-  } catch {
-    return NextResponse.json({ error: "Error al obtener planes" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/planes", "Error al obtener planes")
   }
 }
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   try {
     const body = await req.json()
@@ -38,7 +39,10 @@ export async function POST(req: Request) {
       },
     })
     return NextResponse.json(plan, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: "Error al crear plan" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/planes", "Error al crear plan")
   }
 }
+
+export const GET = seguro(_GET, "admin/planes")
+export const POST = seguro(_POST, "admin/planes")

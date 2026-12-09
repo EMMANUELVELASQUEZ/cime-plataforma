@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 
-export async function GET() {
+async function _GET() {
   const session = await auth()
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
 
@@ -24,7 +25,7 @@ export async function GET() {
   return NextResponse.json(mensajes)
 }
 
-export async function POST(req: NextRequest) {
+async function _POST(req: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
 
@@ -40,3 +41,6 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json(mensaje, { status: 201 })
 }
+
+export const GET = seguro(_GET, "mensajes")
+export const POST = seguro(_POST, "mensajes")

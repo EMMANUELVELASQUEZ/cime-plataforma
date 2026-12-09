@@ -2,10 +2,11 @@ import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { sinMarca } from "@/lib/comprobantes"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 
-export async function GET() {
+async function _GET() {
   const session = await auth()
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   if ((session.user as any)?.role !== "ADMIN")
@@ -59,3 +60,5 @@ export async function GET() {
 
   return NextResponse.json(result)
 }
+
+export const GET = seguro(_GET, "admin/mensajes")

@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
   return session && (session.user as any)?.role === "ADMIN" ? session : null
 }
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   const { titulo, codigo, area, modalidad, horas, precio, cupo, fechaInicio, fechaFin, instructor, lugar, tipo } = await req.json()
   if (!titulo || !codigo || !fechaInicio) return NextResponse.json({ error: "Faltan campos obligatorios" }, { status: 400 })
@@ -35,3 +36,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Error al crear curso" }, { status: 500 })
   }
 }
+
+export const POST = seguro(_POST, "admin/cursos")

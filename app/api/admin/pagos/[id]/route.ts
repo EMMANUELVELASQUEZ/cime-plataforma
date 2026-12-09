@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+async function _PATCH(req: Request, { params }: { params: { id: string } }) {
   const session = await auth()
   if (!session || (session.user as any)?.role !== "ADMIN")
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
@@ -21,11 +22,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     return NextResponse.json(updated)
   } catch (e: any) {
     if (e.code === "P2002") return NextResponse.json({ error: "El folio ya existe" }, { status: 400 })
-    return NextResponse.json({ error: "Error al actualizar pago" }, { status: 500 })
+    return respuestaDeError(e, "admin/pagos/[id]", "Error al actualizar pago")
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+async function _DELETE(req: Request, { params }: { params: { id: string } }) {
   const session = await auth()
   if (!session || (session.user as any)?.role !== "ADMIN")
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
@@ -33,7 +34,10 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   try {
     await prisma.pago.delete({ where: { id: params.id } })
     return NextResponse.json({ ok: true })
-  } catch {
-    return NextResponse.json({ error: "Error al eliminar pago" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/pagos/[id]", "Error al eliminar pago")
   }
 }
+
+export const PATCH = seguro(_PATCH, "admin/pagos/[id]")
+export const DELETE = seguro(_DELETE, "admin/pagos/[id]")

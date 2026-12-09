@@ -2,12 +2,13 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { adminAula, errAula, leerPublicacion, recalificarExamen } from "@/lib/aulaAdmin"
 import { MAX_ARCHIVOS, actualizarAvanceAula } from "@/lib/aula"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
 /** PATCH multipart → edita la publicación (el tipo no cambia). Campo «quitarArchivos»: JSON con ids. */
-export async function PATCH(req: Request, { params }: { params: { pubId: string } }) {
+async function _PATCH(req: Request, { params }: { params: { pubId: string } }) {
   if (!await adminAula()) return errAula("No autorizado", 401)
   const pub = await prisma.publicacionAula.findUnique({ where: { id: params.pubId }, include: { archivos: { select: { id: true } } } })
   if (!pub) return errAula("La publicación ya no existe.", 404)
@@ -33,7 +34,7 @@ export async function PATCH(req: Request, { params }: { params: { pubId: string 
   return NextResponse.json({ ok: true })
 }
 
-export async function DELETE(_: Request, { params }: { params: { pubId: string } }) {
+async function _DELETE(_: Request, { params }: { params: { pubId: string } }) {
   if (!await adminAula()) return errAula("No autorizado", 401)
   const pub = await prisma.publicacionAula.findUnique({ where: { id: params.pubId }, select: { id: true, cursoId: true, entregas: { select: { usuarioId: true } } } })
   if (!pub) return errAula("La publicación ya no existe.", 404)
@@ -43,3 +44,6 @@ export async function DELETE(_: Request, { params }: { params: { pubId: string }
   for (const i of inscritos) await actualizarAvanceAula(pub.cursoId, i.usuarioId)
   return NextResponse.json({ ok: true })
 }
+
+export const PATCH = seguro(_PATCH, "admin/aula/publicaciones/[pubId]")
+export const DELETE = seguro(_DELETE, "admin/aula/publicaciones/[pubId]")

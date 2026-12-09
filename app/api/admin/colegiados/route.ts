@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { Rol, EstadoColegiado } from "@prisma/client"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
@@ -10,7 +11,7 @@ async function requireAdmin() {
   return session
 }
 
-export async function POST(req: Request) {
+async function _POST(req: Request) {
   if (!await requireAdmin()) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
 
   const body = await req.json()
@@ -52,7 +53,9 @@ export async function POST(req: Request) {
     })
 
     return NextResponse.json({ id: usuario.id, nombre: usuario.nombre }, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: "Error al crear colegiado" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/colegiados", "Error al crear colegiado")
   }
 }
+
+export const POST = seguro(_POST, "admin/colegiados")

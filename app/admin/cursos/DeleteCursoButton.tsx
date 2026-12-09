@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
@@ -8,9 +9,9 @@ export default function DeleteCursoButton({ id, titulo }: { id: string; titulo: 
   async function del() {
     if (!confirm(`¿Eliminar el curso "${titulo}"? Se perderán todas las inscripciones.`)) return
     setLoading(true)
-    await fetch(`/api/admin/cursos/${id}`, { method: "DELETE" })
+    const ok = await peticion(`/api/admin/cursos/${id}`, { method: "DELETE" })
     setLoading(false)
-    router.refresh()
+    if (ok) router.refresh()
   }
   return <button className="btn sm ghost" style={{ color: "var(--bad)" }} onClick={del} disabled={loading}>{loading ? "…" : "Eliminar"}</button>
 }

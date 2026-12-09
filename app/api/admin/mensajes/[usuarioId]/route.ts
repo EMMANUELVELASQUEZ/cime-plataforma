@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(
+async function _GET(
   _req: NextRequest,
   { params }: { params: { usuarioId: string } }
 ) {
@@ -29,7 +30,7 @@ export async function GET(
   return NextResponse.json(mensajes)
 }
 
-export async function POST(
+async function _POST(
   req: NextRequest,
   { params }: { params: { usuarioId: string } }
 ) {
@@ -49,3 +50,6 @@ export async function POST(
 
   return NextResponse.json(mensaje, { status: 201 })
 }
+
+export const GET = seguro(_GET, "admin/mensajes/[usuarioId]")
+export const POST = seguro(_POST, "admin/mensajes/[usuarioId]")

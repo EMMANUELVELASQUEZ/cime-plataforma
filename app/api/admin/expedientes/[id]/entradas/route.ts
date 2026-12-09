@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro, respuestaDeError } from "@/lib/apiSeguro"
 
 async function requireAdmin() {
   const session = await auth()
   return session && (session.user as any)?.role === "ADMIN" ? session : null
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+async function _POST(req: Request, { params }: { params: { id: string } }) {
   const session = await requireAdmin()
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 })
 
@@ -29,7 +30,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     await prisma.expediente.update({ where: { id: params.id }, data: {} })
 
     return NextResponse.json(entrada, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: "Error al crear entrada" }, { status: 500 })
+  } catch (e) {
+    return respuestaDeError(e, "admin/expedientes/[id]/entradas", "Error al crear entrada")
   }
 }
+
+export const POST = seguro(_POST, "admin/expedientes/[id]/entradas")

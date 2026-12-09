@@ -1,4 +1,5 @@
 "use client"
+import { peticion } from "@/lib/peticion"
 import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 
@@ -47,12 +48,14 @@ export default function NuevoAvisoForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault(); setMsg("")
     setLoading(true)
-    await fetch("/api/admin/avisos", {
+    const ok = await peticion("/api/admin/avisos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...form, imagen }),
     })
-    setLoading(false); setMsg("Aviso publicado.")
+    setLoading(false)
+    if (!ok) return
+    setMsg("Aviso publicado.")
     setForm({ titulo: "", contenido: "", categoria: "Evento", tipo: "conferencia", fijado: false, audiencia: "todos", expiresAt: "" })
     clearImagen()
     router.refresh()

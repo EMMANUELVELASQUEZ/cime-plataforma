@@ -1,5 +1,6 @@
 "use client"
 
+import { peticion } from "@/lib/peticion"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -330,12 +331,14 @@ function TabCursos({ inscripciones }: { inscripciones: InscripcionData[] }) {
 
   async function saveProgress(id: string) {
     setSaving(true)
-    await fetch(`/api/admin/inscripciones/${id}`, {
+    const ok = await peticion(`/api/admin/inscripciones/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ progreso: progForm.progreso, estado: progForm.estado }),
     })
-    setSaving(false); setEditing(null); router.refresh()
+    setSaving(false)
+    if (!ok) return
+    setEditing(null); router.refresh()
   }
 
   if (inscripciones.length === 0) {
@@ -474,12 +477,13 @@ function TabConstancias({ inscripciones }: { inscripciones: InscripcionData[] })
   async function assignFolio(id: string, folio: string) {
     if (!folio.trim()) return
     setSaving(id)
-    await fetch(`/api/admin/inscripciones/${id}`, {
+    const ok = await peticion(`/api/admin/inscripciones/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ folio }),
     })
-    setSaving(null); router.refresh()
+    setSaving(null)
+    if (ok) router.refresh()
   }
 
   if (completados.length === 0) {

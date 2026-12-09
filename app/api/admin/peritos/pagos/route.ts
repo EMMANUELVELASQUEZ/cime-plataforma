@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro } from "@/lib/apiSeguro"
 
 async function requireTesoreroOrAdmin() {
   const session = await auth()
@@ -10,7 +11,7 @@ async function requireTesoreroOrAdmin() {
   return session
 }
 
-export async function GET() {
+async function _GET() {
   if (!await requireTesoreroOrAdmin()) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
@@ -64,3 +65,5 @@ export async function GET() {
     return NextResponse.json({ error: "Error al obtener pagos" }, { status: 500 })
   }
 }
+
+export const GET = seguro(_GET, "admin/peritos/pagos")

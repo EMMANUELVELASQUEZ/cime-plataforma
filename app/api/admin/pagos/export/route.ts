@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { seguro } from "@/lib/apiSeguro"
 
 export const dynamic = "force-dynamic"
 
 /** Exporta pagos a CSV (Excel). Admin y tesorería. Filtros: q, estado, concepto. */
-export async function GET(req: Request) {
+async function _GET(req: Request) {
   const session = await auth()
   const role = (session?.user as any)?.role
   if (role !== "ADMIN" && role !== "CONTADOR_TESORERO") return NextResponse.json({ error: "No autorizado" }, { status: 401 })
@@ -45,3 +46,5 @@ export async function GET(req: Request) {
     },
   })
 }
+
+export const GET = seguro(_GET, "admin/pagos/export")
